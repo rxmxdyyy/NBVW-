@@ -1,0 +1,2523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Futures News Bias Scanner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --c-green:#00ff88;--c-teal:#00c8f0;--c-orange:#ff8c3a;
+  --c-red:#ff3358;--c-yellow:#f5c842;--c-blue:#4da8ff;
+  --c-bg:#0a0e14;--c-bg2:#0c0e14;--c-bg3:#10131a;
+  --c-card:#0e1118;--c-card2:#13161f;--c-border:#1e2333;
+  --c-white:#e8eeff;--c-grey:#6a7f96;--c-muted:#2a3d58;
+  --c-font:Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;--c-scale:1;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:var(--c-font),system-ui,sans-serif;background:var(--c-bg);color:var(--c-white);overflow:hidden;height:100vh;font-size:calc(13px * var(--c-scale))}
+.bg-image{position:fixed;top:0;left:0;width:100%;height:100%;background-image:url('/static/bg.png');background-size:cover;background-position:center;z-index:0;opacity:0.6}
+.app{position:relative;z-index:1;display:flex;flex-direction:column;height:100vh}
+
+/* HEADER */
+header{background:rgba(0,0,0,0.9);backdrop-filter:blur(10px);border-bottom:1px solid rgba(0,255,136,0.2);padding:10px 20px;display:flex;justify-content:space-between;align-items:center;flex-shrink:0}
+.logo-text{font-size:20px;font-weight:700;letter-spacing:1.5px}
+.logo-text .brand{color:var(--c-white)}.logo-text .accent{color:var(--c-green)}
+.logo-sub{font-size:10px;color:var(--c-muted);margin-top:1px}
+.logo-sub span{color:var(--c-muted);margin:0 3px}
+.hdr-right{display:flex;gap:14px;align-items:center}
+
+/* SESSION / KILLZONE PILL */
+.mkt-pill{display:flex;align-items:center;gap:7px;padding:6px 12px;border-radius:20px;border:1px solid rgba(255,255,255,0.08);background:rgba(255,255,255,0.03);cursor:default;user-select:none}
+.mkt-dot{width:8px;height:8px;border-radius:50%;background:var(--c-muted);flex-shrink:0}
+.mkt-label{font-size:13px;font-weight:700;letter-spacing:0.5px;color:var(--c-muted)}
+.mkt-kz{font-size:9px;font-weight:600;letter-spacing:0.8px;color:var(--c-muted);text-transform:uppercase;margin-left:2px}
+.mkt-time{font-size:11px;color:var(--c-muted);font-variant-numeric:tabular-nums;margin-left:4px}
+.mkt-pill.kz-nyam{background:rgba(0,200,83,0.08);border-color:rgba(0,200,83,0.25)}
+.mkt-pill.kz-nyam .mkt-dot{background:var(--c-green);animation:dotPulse 1.5s ease-in-out infinite}
+.mkt-pill.kz-nyam .mkt-label,.mkt-pill.kz-nyam .mkt-kz,.mkt-pill.kz-nyam .mkt-time{color:var(--c-green)}
+.mkt-pill.kz-nypm{background:rgba(255,171,0,0.08);border-color:rgba(255,171,0,0.25)}
+.mkt-pill.kz-nypm .mkt-dot{background:var(--c-orange);animation:dotPulse 1.5s ease-in-out infinite}
+.mkt-pill.kz-nypm .mkt-label,.mkt-pill.kz-nypm .mkt-kz,.mkt-pill.kz-nypm .mkt-time{color:var(--c-orange)}
+.mkt-pill.kz-london{background:rgba(255,80,80,0.08);border-color:rgba(255,80,80,0.25)}
+.mkt-pill.kz-london .mkt-dot{background:var(--c-red);animation:dotPulse 1.5s ease-in-out infinite}
+.mkt-pill.kz-london .mkt-label,.mkt-pill.kz-london .mkt-kz,.mkt-pill.kz-london .mkt-time{color:var(--c-red)}
+.mkt-pill.kz-asia{background:rgba(41,182,246,0.08);border-color:rgba(41,182,246,0.25)}
+.mkt-pill.kz-asia .mkt-dot{background:var(--c-blue);animation:dotPulse 1.5s ease-in-out infinite}
+.mkt-pill.kz-asia .mkt-label,.mkt-pill.kz-asia .mkt-kz,.mkt-pill.kz-asia .mkt-time{color:var(--c-blue)}
+.mkt-pill.kz-open{background:rgba(255,255,255,0.03);border-color:rgba(255,255,255,0.09)}
+.mkt-pill.kz-open .mkt-dot{background:var(--c-green);animation:dotPulse 2s ease-in-out infinite}
+.mkt-pill.kz-open .mkt-label,.mkt-pill.kz-open .mkt-time{color:var(--c-green)}
+.mkt-pill.kz-open .mkt-kz{color:var(--c-muted)}
+.mkt-pill.kz-closed{background:rgba(255,255,255,0.02);border-color:rgba(255,255,255,0.05)}
+.mkt-pill.kz-closed .mkt-dot,.mkt-pill.kz-closed .mkt-label,.mkt-pill.kz-closed .mkt-kz,.mkt-pill.kz-closed .mkt-time{color:var(--c-muted)}
+@keyframes dotPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.5;transform:scale(0.85)}}
+.label-group{display:flex;flex-direction:column;align-items:center;gap:3px}
+.lbl{font-size:9px;color:var(--c-muted);letter-spacing:1px;text-transform:uppercase}
+.time-btns{display:flex;gap:4px}
+.tbtn{padding:6px 12px;border:1px solid color-mix(in srgb,var(--c-blue) 20%,transparent);background:color-mix(in srgb,var(--c-blue) 8%,transparent);color:var(--c-muted);border-radius:3px;cursor:pointer;font-size:10px;font-weight:600;transition:all 0.15s}
+.tbtn:hover{color:var(--c-blue);border-color:var(--c-blue)}
+.tbtn.active{color:var(--c-green);border-color:var(--c-green);background:color-mix(in srgb,var(--c-green) 10%,transparent)}
+.run-btn{padding:9px 22px;background:var(--c-green);color:#000;border:none;border-radius:3px;font-weight:700;font-size:12px;cursor:pointer;transition:all 0.15s;white-space:nowrap}
+.run-btn:hover:not(:disabled){background:var(--c-green)}
+.run-btn:disabled{opacity:0.5;cursor:not-allowed}
+.auto-btn{padding:7px 13px;border:1px solid color-mix(in srgb,var(--c-blue) 20%,transparent);background:color-mix(in srgb,var(--c-blue) 8%,transparent);color:var(--c-muted);border-radius:3px;cursor:pointer;font-size:10px;font-weight:600;transition:all 0.2s}
+.auto-btn.active{color:var(--c-green);border-color:var(--c-green);background:color-mix(in srgb,var(--c-green) 10%,transparent);animation:autoPulse 2s ease-in-out infinite}
+@keyframes autoPulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--c-green) 30%,transparent)}50%{box-shadow:0 0 8px 2px rgba(0,255,136,0.15)}}
+.status-badge{display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:3px;font-size:10px;font-weight:600;border:1px solid color-mix(in srgb,var(--c-blue) 20%,transparent);background:color-mix(in srgb,var(--c-blue) 6%,transparent);color:var(--c-blue)}
+.status-badge.scanning{color:var(--c-green);border-color:var(--c-green);background:color-mix(in srgb,var(--c-green) 8%,transparent);animation:scanPulse 1.5s ease-in-out infinite}
+@keyframes scanPulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--c-green) 40%,transparent)}50%{box-shadow:0 0 10px 3px rgba(0,255,136,0.15)}}
+.sdot{width:7px;height:7px;border-radius:50%;background:var(--c-blue)}
+.status-badge.scanning .sdot{background:var(--c-green);animation:dotPulse 1.5s ease-in-out infinite}
+
+/* MAIN */
+main{flex:1;display:grid;grid-template-columns:300px 1fr 320px;overflow:hidden;gap:10px;padding:10px 14px;}
+.panel{display:flex;flex-direction:column;overflow:hidden;background:rgba(255,255,255,0.045);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-radius:12px;border:1px solid rgba(255,255,255,0.10);box-shadow:0 4px 32px rgba(0,0,0,0.45),inset 0 1px 0 rgba(255,255,255,0.08);}
+
+.panel-title{font-size:10px;font-weight:700;color:var(--c-grey);text-transform:uppercase;letter-spacing:2px;padding:8px 14px;border-bottom:1px solid rgba(255,255,255,0.07);flex-shrink:0;border-radius:12px 12px 0 0;}
+.panel-body{flex:1;overflow-y:auto;padding:0;letter-spacing:0.1px}
+
+/* SECTIONS */
+.section{border-bottom:1px solid rgba(255,255,255,0.06)}
+.sec-hdr{display:flex;align-items:center;justify-content:space-between;padding:7px 14px;cursor:pointer;user-select:none}
+.sec-hdr:hover{background:rgba(255,255,255,0.05)}
+.sec-hdr-left{display:flex;align-items:center;gap:7px;font-size:10px;font-weight:600;letter-spacing:0.4px}
+.sec-chev{font-size:9px;color:var(--c-muted)}
+.sec-body{padding:4px 0 6px}
+
+/* SCORE CARDS */
+.score-cards{display:flex;flex-direction:column;gap:4px;padding:8px 14px}
+.score-card{display:flex;flex-direction:column;padding:9px 12px;border-radius:4px;border:1px solid transparent}
+.score-card.bull{background:color-mix(in srgb,var(--c-green) 9%,transparent);border-color:color-mix(in srgb,var(--c-green) 25%,transparent)}
+.score-card.bear{background:color-mix(in srgb,var(--c-red) 9%,transparent);border-color:rgba(255,23,68,0.25)}
+.score-card.neut{background:color-mix(in srgb,var(--c-yellow) 6%,transparent);border-color:color-mix(in srgb,var(--c-yellow) 18%,transparent)}
+.sc-top{display:flex;align-items:center;gap:10px}
+.sc-ticker{font-size:16px;font-weight:700;color:var(--c-white);width:30px;flex-shrink:0}
+.sc-mid{flex:1}
+.sc-dir{font-size:11px;font-weight:600;letter-spacing:0.3px}
+.sc-dir.bull{color:var(--c-green)}.sc-dir.bear{color:var(--c-red)}.sc-dir.neut{color:var(--c-yellow)}
+.sc-sub{font-size:9px;color:var(--c-muted);margin-top:1px;letter-spacing:0.2px;font-weight:400}
+.sc-score{font-size:20px;font-weight:700;min-width:32px;text-align:right}
+.sc-score.bull{color:var(--c-green)}.sc-score.bear{color:var(--c-red)}.sc-score.neut{color:var(--c-yellow)}
+.sc-bar-wrap{display:flex;align-items:center;gap:6px;margin-top:6px}
+.sc-bar-track{flex:1;height:3px;background:rgba(255,255,255,0.07);border-radius:2px;overflow:hidden}
+.sc-bar-fill{height:100%;border-radius:2px;transition:width 0.4s}
+.sc-bar-fill.bull{background:var(--c-green)}.sc-bar-fill.bear{background:var(--c-red)}.sc-bar-fill.neut{background:var(--c-yellow)}
+.sc-pct{font-size:8px;font-weight:600;min-width:26px;text-align:right}
+.sc-pct.bull{color:var(--c-green)}.sc-pct.bear{color:var(--c-red)}.sc-pct.neut{color:var(--c-yellow)}
+
+/* MARKET NARRATIVE */
+.narr-box{margin:10px 12px 4px;padding:10px 12px;border-radius:5px;border:1px solid rgba(255,255,255,0.07);background:rgba(255,255,255,0.025);max-height:200px;overflow-y:auto}
+.narr-box.bull{border-color:color-mix(in srgb,var(--c-green) 20%,transparent);background:color-mix(in srgb,var(--c-green) 5%,transparent)}
+.narr-box.bear{border-color:rgba(255,23,68,0.2);background:rgba(255,23,68,0.04)}
+.narr-hdr{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.narr-dot{width:7px;height:7px;border-radius:50%;background:var(--c-green);animation:autoPulse 2s ease-in-out infinite;flex-shrink:0}
+.narr-lbl{font-size:8px;font-weight:700;letter-spacing:1.2px;color:var(--c-green);text-transform:uppercase}
+.narr-txt{font-size:10px;color:rgba(255,255,255,0.8);line-height:1.65;font-style:normal;white-space:pre-wrap;word-break:break-word}
+
+/* KV ROWS */
+.kv{display:flex;justify-content:space-between;align-items:center;padding:4px 14px;font-size:10px}
+.kv .k{color:var(--c-muted);font-size:9px;letter-spacing:0.2px}.kv .v{font-weight:500;letter-spacing:0.1px}
+.v-bull{color:var(--c-green)}.v-bear{color:var(--c-red)}.v-neut{color:var(--c-yellow)}.v-blue{color:var(--c-blue)}.v-dim{color:var(--c-muted)}
+
+/* TIER1 */
+.t1-item{padding:5px 14px 4px;border-bottom:1px solid rgba(255,255,255,0.03)}
+.t1-hdr{display:flex;align-items:center;gap:5px;font-size:10px;font-weight:600;margin-bottom:1px}
+.t1-sub{font-size:9px;color:var(--c-muted);padding-left:14px;line-height:1.5;letter-spacing:0.1px}
+
+/* WHY LAYERS */
+.layer-row{padding:5px 14px;border-bottom:1px solid rgba(255,255,255,0.03);font-size:10px;display:flex;align-items:center;flex-wrap:wrap;gap:5px}
+.layer-lbl{font-weight:600;color:var(--c-white);letter-spacing:0.2px}
+.layer-tag{color:var(--c-blue);font-size:9px}
+.layer-eff{color:var(--c-muted);font-size:9px}
+.div-tag{color:var(--c-yellow);font-size:9px}
+.conf-tag{color:var(--c-green);font-size:9px}
+
+/* OLLAMA */
+.ollama-hdr{padding:8px 14px 4px;border-bottom:1px solid rgba(255,255,255,0.04)}
+.ollama-avgs{display:flex;align-items:center;gap:8px;margin-bottom:4px;flex-wrap:wrap}
+.oa{font-size:11px;font-weight:700}
+.oa-cnt{font-size:9px;color:var(--c-muted);margin-left:auto}
+.ollama-txt{font-size:9px;color:var(--c-muted);line-height:1.5}
+.ols-row{display:flex;align-items:center;gap:5px;padding:3px 14px;font-size:9px;border-bottom:1px solid rgba(255,255,255,0.02);cursor:pointer}
+.ols-row:hover{background:rgba(255,255,255,0.03)}
+.ols-badges{display:flex;gap:3px;flex-shrink:0;min-width:86px}
+.ols-eq,.ols-gc{padding:1px 3px;border-radius:2px;font-weight:700;font-size:8px}
+.pos{background:color-mix(in srgb,var(--c-green) 18%,transparent);color:var(--c-green)}
+.neg{background:color-mix(in srgb,var(--c-red) 18%,transparent);color:var(--c-red)}
+.zero{background:rgba(80,80,80,0.15);color:var(--c-muted)}
+.ols-conf{flex-shrink:0;width:40px;font-weight:600;font-size:8px}
+.ch{color:var(--c-green)}.cm{color:var(--c-yellow)}.cl{color:var(--c-grey)}.cu{color:var(--c-muted)}
+.ols-hl{flex:1;color:var(--c-grey);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ols-unable{color:var(--c-orange);font-style:italic}
+.ols-rss{font-size:8px;color:var(--c-blue);flex-shrink:0}
+.ols-icon{font-size:11px;flex-shrink:0;cursor:pointer;opacity:0.7;transition:opacity 0.15s;padding:0 2px}
+.ols-icon:hover{opacity:1}
+
+/* CHECKLIST */
+.chk-item{display:flex;align-items:center;gap:7px;padding:5px 14px;font-size:10px;color:var(--c-muted);border-bottom:1px solid rgba(255,255,255,0.02)}
+.chk-found{color:var(--c-grey)}
+.cx{color:var(--c-red)}.co{color:var(--c-green)}
+
+/* SCORE MATH */
+.sm-block{padding:6px 14px 4px;font-size:10px}
+.sm-line{display:flex;align-items:center;gap:4px;margin-bottom:2px}
+.sm-lbl{color:var(--c-muted);width:22px;flex-shrink:0}
+.sm-val{font-weight:700}
+.sm-arrow{color:var(--c-muted)}
+.sm-dir{font-weight:700}
+.sm-dir.bull{color:var(--c-green)}.sm-dir.bear{color:var(--c-red)}.sm-dir.neut{color:var(--c-yellow)}
+.sm-note{font-size:9px;color:var(--c-muted);margin-top:2px}
+
+/* EVENTS */
+.ev-search{padding:5px 10px;background:rgba(0,0,0,0.5);border-bottom:1px solid rgba(255,255,255,0.05);display:flex;align-items:center;gap:6px}
+.ev-search input{flex:1;background:none;border:none;outline:none;color:var(--c-grey);font-size:10px}
+.ev-search input::placeholder{color:var(--c-muted)}
+.hcnt{font-size:9px;color:var(--c-muted)}
+.cal-item{padding:5px 10px;border-bottom:1px solid rgba(255,255,255,0.04);font-size:10px}
+.cal-name{color:var(--c-grey);font-weight:600}.cal-vals{font-size:9px;color:var(--c-muted);margin-top:1px}
+.hl-item{padding:6px 10px 5px;border-bottom:1px solid rgba(255,255,255,0.04);position:relative;cursor:default}
+.hl-item:hover{background:rgba(255,255,255,0.03)}
+.hl-src{font-size:9px;color:var(--c-green);font-weight:600;margin-bottom:1px}
+.hl-title{font-size:10px;color:var(--c-grey);line-height:1.35;padding-right:54px}
+.hl-icons{position:absolute;right:8px;top:50%;transform:translateY(-50%);display:flex;gap:3px;opacity:0;transition:opacity 0.12s}
+.hl-item:hover .hl-icons{opacity:1}
+.hi{font-size:11px;cursor:pointer;padding:2px 3px;border-radius:2px;color:var(--c-muted);transition:all 0.12s}
+.hi:hover{color:var(--c-white);background:rgba(255,255,255,0.1)}
+.hi.warn{color:var(--c-orange)}.hi.ai-ic{color:#9933ff}
+
+/* FOOTER */
+footer{background:rgba(0,0,0,0.9);border-top:1px solid rgba(255,255,255,0.05);padding:5px 20px;display:flex;justify-content:space-between;align-items:center;flex-shrink:0}
+.fstatus{font-size:9px;color:var(--c-muted)}
+.fbtns{display:flex;gap:8px}
+.fbtn{padding:3px 10px;background:color-mix(in srgb,var(--c-blue) 8%,transparent);border:1px solid color-mix(in srgb,var(--c-blue) 18%,transparent);color:var(--c-blue);border-radius:2px;cursor:pointer;font-size:9px;transition:all 0.15s}
+.fbtn:hover{background:color-mix(in srgb,var(--c-blue) 15%,transparent)}
+
+/* CANDLE CHART */
+.chat-chart-wrap{margin-top:8px;background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.08);border-radius:5px;padding:10px 12px 8px;width:100%;box-sizing:border-box}
+.chat-chart-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.chat-chart-title{font-size:9px;font-weight:700;color:var(--c-teal);text-transform:uppercase;letter-spacing:1px}
+.chat-chart-meta{font-size:9px;color:var(--c-muted)}
+.chat-chart-stats{display:flex;gap:12px;margin-bottom:7px;flex-wrap:wrap}
+.chat-chart-stat{font-size:9px;color:var(--c-muted)}
+.chat-chart-stat span{font-weight:700;color:var(--c-white)}
+.chat-chart-stat.up span{color:#00ff88}
+.chat-chart-stat.dn span{color:#ff3358}
+.chat-chart-canvas{display:block;width:100%;height:120px}
+
+/* HELP MODAL */
+.help-bg{position:fixed;inset:0;background:rgba(0,0,0,0.88);z-index:10000;display:none;align-items:flex-start;justify-content:center;padding:30px 16px;overflow-y:auto}
+.help-bg.open{display:flex}
+.help-win{background:var(--c-card);border:1px solid color-mix(in srgb,var(--c-teal) 25%,transparent);border-radius:8px;width:780px;max-width:98vw;box-shadow:0 12px 60px rgba(0,0,0,0.95);display:flex;flex-direction:column;margin:auto}
+.help-hdr{padding:16px 20px 12px;border-bottom:1px solid rgba(255,255,255,0.07);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.help-hdr-left h2{font-size:13px;font-weight:700;color:var(--c-teal);text-transform:uppercase;letter-spacing:1.5px;margin:0}
+.help-hdr-left p{font-size:9px;color:var(--c-muted);margin:2px 0 0}
+.help-body{display:flex;flex:1;min-height:0;max-height:80vh}
+.help-nav{width:190px;flex-shrink:0;border-right:1px solid rgba(255,255,255,0.06);padding:10px 0;overflow-y:auto}
+.help-nav-item{padding:7px 16px;font-size:9px;font-weight:700;color:var(--c-muted);text-transform:uppercase;letter-spacing:1px;cursor:pointer;transition:all 0.15s;border-left:2px solid transparent;line-height:1.4}
+.help-nav-item:hover{color:var(--c-white);background:rgba(255,255,255,0.04)}
+.help-nav-item.active{color:var(--c-teal);border-left-color:var(--c-teal);background:color-mix(in srgb,var(--c-teal) 8%,transparent)}
+.help-content{flex:1;overflow-y:auto;padding:20px 24px}
+.help-section{display:none}
+.help-section.active{display:block}
+.help-section h3{font-size:11px;font-weight:700;color:var(--c-teal);text-transform:uppercase;letter-spacing:1.5px;margin:0 0 10px;padding-bottom:7px;border-bottom:1px solid rgba(255,255,255,0.06)}
+.help-section h4{font-size:10px;font-weight:700;color:var(--c-white);margin:14px 0 5px;text-transform:uppercase;letter-spacing:0.5px}
+.help-section p{font-size:10px;color:var(--c-grey);line-height:1.65;margin:0 0 9px}
+.help-section ul{margin:0 0 10px;padding-left:16px}
+.help-section ul li{font-size:10px;color:var(--c-grey);line-height:1.65;margin-bottom:3px}
+.help-kv{display:flex;gap:8px;margin-bottom:5px;align-items:flex-start}
+.help-k{font-size:9px;font-weight:700;color:var(--c-teal);min-width:110px;flex-shrink:0;padding-top:1px}
+.help-v{font-size:10px;color:var(--c-grey);line-height:1.55}
+.help-chip{display:inline-block;padding:1px 6px;border-radius:2px;font-size:9px;font-weight:700;margin-right:3px;vertical-align:middle}
+.help-chip.bull{background:color-mix(in srgb,var(--c-green) 15%,transparent);color:var(--c-green);border:1px solid color-mix(in srgb,var(--c-green) 30%,transparent)}
+.help-chip.bear{background:color-mix(in srgb,var(--c-red) 15%,transparent);color:var(--c-red);border:1px solid color-mix(in srgb,var(--c-red) 30%,transparent)}
+.help-chip.neut{background:color-mix(in srgb,var(--c-muted) 15%,transparent);color:var(--c-muted);border:1px solid color-mix(in srgb,var(--c-muted) 30%,transparent)}
+.help-chip.hi{background:color-mix(in srgb,var(--c-green) 12%,transparent);color:var(--c-green);border:1px solid color-mix(in srgb,var(--c-green) 25%,transparent)}
+.help-chip.med{background:color-mix(in srgb,var(--c-orange) 12%,transparent);color:var(--c-orange);border:1px solid color-mix(in srgb,var(--c-orange) 25%,transparent)}
+.help-chip.lo{background:color-mix(in srgb,var(--c-muted) 12%,transparent);color:var(--c-muted);border:1px solid color-mix(in srgb,var(--c-muted) 25%,transparent)}
+.help-img{width:100%;max-width:680px;border-radius:5px;border:1px solid rgba(255,255,255,0.1);margin:10px 0;display:block}
+.help-note{background:color-mix(in srgb,var(--c-blue) 8%,transparent);border:1px solid color-mix(in srgb,var(--c-blue) 20%,transparent);border-radius:4px;padding:8px 12px;margin:10px 0}
+.help-note p{color:color-mix(in srgb,var(--c-blue) 85%,white);margin:0;font-size:9px}
+.help-warn{background:color-mix(in srgb,var(--c-orange) 8%,transparent);border:1px solid color-mix(in srgb,var(--c-orange) 20%,transparent);border-radius:4px;padding:8px 12px;margin:10px 0}
+.help-warn p{color:color-mix(in srgb,var(--c-orange) 90%,white);margin:0;font-size:9px}
+
+/* CACHE INSPECTOR MODAL */
+.cache-bg{position:fixed;inset:0;background:rgba(0,0,0,0.88);z-index:10000;display:none;align-items:center;justify-content:center}
+.cache-bg.open{display:flex}
+.cache-win{background:var(--c-card);border:1px solid color-mix(in srgb,var(--c-blue) 22%,transparent);border-radius:8px;width:700px;max-width:96vw;max-height:88vh;display:flex;flex-direction:column;box-shadow:0 12px 60px rgba(0,0,0,0.95)}
+.cache-hdr{padding:14px 18px;border-bottom:1px solid rgba(255,255,255,0.06);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.cache-hdr h2{font-size:12px;font-weight:700;color:var(--c-blue);text-transform:uppercase;letter-spacing:1px;margin:0}
+.cache-hdr-sub{font-size:9px;color:var(--c-muted);margin-top:2px}
+.cache-body{display:flex;flex:1;min-height:0;overflow:hidden}
+.cache-nav{width:160px;flex-shrink:0;border-right:1px solid rgba(255,255,255,0.06);padding:10px 0;display:flex;flex-direction:column;gap:1px}
+.cache-nav-sect{padding:5px 12px;font-size:8px;font-weight:700;color:var(--c-muted);text-transform:uppercase;letter-spacing:1px;margin-top:8px}
+.cache-nav-item{padding:7px 14px;font-size:9px;color:var(--c-grey);cursor:pointer;border-left:2px solid transparent;transition:all 0.15s}
+.cache-nav-item:hover{color:var(--c-white);background:rgba(255,255,255,0.04)}
+.cache-nav-item.active{color:var(--c-blue);border-left-color:var(--c-blue);background:color-mix(in srgb,var(--c-blue) 8%,transparent)}
+.cache-nav-item.danger{color:var(--c-red)}
+.cache-nav-item.danger:hover{background:color-mix(in srgb,var(--c-red) 10%,transparent)}
+.cache-nav-item.danger-all{color:var(--c-orange);font-weight:700}
+.cache-content{flex:1;overflow-y:auto;padding:16px 18px}
+.cache-section{display:none}
+.cache-section.active{display:block}
+.cache-section h3{font-size:10px;font-weight:700;color:var(--c-blue);text-transform:uppercase;letter-spacing:1px;margin:0 0 12px;padding-bottom:7px;border-bottom:1px solid rgba(255,255,255,0.06)}
+.cache-stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.cache-stat{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:4px;padding:10px 12px}
+.cache-stat-lbl{font-size:8px;color:var(--c-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px}
+.cache-stat-val{font-size:18px;font-weight:700;color:var(--c-blue)}
+.cache-sub-hdr{font-size:9px;font-weight:700;color:var(--c-white);text-transform:uppercase;letter-spacing:0.8px;margin:12px 0 7px}
+.cache-kv{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.04)}
+.cache-kv-k{font-size:9px;color:var(--c-muted)}
+.cache-kv-v{font-size:9px;color:var(--c-white);font-weight:600;text-align:right}
+.cache-kv-v.good{color:var(--c-green)}
+.cache-kv-v.warn{color:var(--c-orange)}
+.cache-kv-v.path{color:var(--c-blue);font-size:8px;max-width:320px;word-break:break-all;text-align:right}
+.cache-conf-bar{display:flex;align-items:center;gap:8px;margin-bottom:5px}
+.cache-conf-lbl{font-size:9px;color:var(--c-muted);width:80px}
+.cache-conf-track{flex:1;height:4px;background:rgba(255,255,255,0.07);border-radius:2px;overflow:hidden}
+.cache-conf-fill{height:100%;border-radius:2px;transition:width 0.4s}
+.cache-conf-num{font-size:9px;color:var(--c-white);width:24px;text-align:right}
+.cache-how-p{font-size:9px;color:var(--c-grey);line-height:1.6;margin:0 0 8px}
+.cache-hl-table{width:100%;border-collapse:collapse;font-size:9px}
+.cache-hl-table th{color:var(--c-muted);font-weight:700;text-transform:uppercase;letter-spacing:0.8px;padding:5px 8px;text-align:left;border-bottom:1px solid rgba(255,255,255,0.07)}
+.cache-hl-table td{padding:5px 8px;border-bottom:1px solid rgba(255,255,255,0.04);color:var(--c-grey);vertical-align:top;line-height:1.4}
+.cache-hl-table td:first-child{color:var(--c-white);max-width:280px;word-break:break-word}
+.cache-hl-table tr:hover td{background:rgba(255,255,255,0.02)}
+.cache-action-btn{padding:6px 14px;border-radius:3px;font-size:9px;font-weight:700;cursor:pointer;border:1px solid;transition:all 0.15s;text-transform:uppercase;letter-spacing:0.5px}
+.cache-action-btn.del{background:color-mix(in srgb,var(--c-red) 10%,transparent);border-color:color-mix(in srgb,var(--c-red) 30%,transparent);color:var(--c-red)}
+.cache-action-btn.del:hover{background:color-mix(in srgb,var(--c-red) 20%,transparent)}
+.cache-action-btn.del-all{background:color-mix(in srgb,var(--c-orange) 10%,transparent);border-color:color-mix(in srgb,var(--c-orange) 30%,transparent);color:var(--c-orange)}
+.cache-action-btn.del-all:hover{background:color-mix(in srgb,var(--c-orange) 20%,transparent)}
+.cache-action-row{display:flex;align-items:center;gap:10px;margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.06)}
+.cache-action-desc{font-size:9px;color:var(--c-muted);flex:1}
+.cache-loading{text-align:center;padding:30px;font-size:10px;color:var(--c-muted)}
+.cache-empty{text-align:center;padding:24px;font-size:10px;color:var(--c-muted)}
+
+/* TOOLTIP */
+.tooltip{position:fixed;z-index:9999;background:rgba(8,10,14,0.97);border:1px solid color-mix(in srgb,var(--c-green) 30%,transparent);border-radius:5px;padding:10px 13px;max-width:290px;font-size:10px;line-height:1.5;pointer-events:none;display:none;box-shadow:0 4px 20px rgba(0,0,0,0.9)}
+.tooltip.show{display:block}
+.tt-hl{font-weight:700;color:var(--c-white);margin-bottom:5px;font-size:10px;line-height:1.35}
+.tt-dir{font-size:12px;font-weight:700;margin-bottom:4px}
+.tt-row{display:flex;justify-content:space-between;gap:8px;margin-bottom:2px}
+.tt-k{color:var(--c-muted);font-size:9px}.tt-v{color:var(--c-grey);font-weight:600;font-size:9px;text-align:right;max-width:190px}
+.tt-foot{font-size:9px;color:var(--c-muted);margin-top:5px;text-align:center}
+
+/* OVERRIDE MODAL */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:10000;display:none;align-items:center;justify-content:center}
+.modal-bg.open{display:flex}
+.modal-win{background:var(--c-card);border:1px solid color-mix(in srgb,var(--c-green) 22%,transparent);border-radius:6px;width:520px;max-width:95vw;box-shadow:0 10px 50px rgba(0,0,0,0.9)}
+.modal-hdr{padding:14px 18px;border-bottom:1px solid rgba(255,255,255,0.06);text-align:center}
+.modal-hdr h2{font-size:13px;font-weight:700;color:var(--c-green);text-transform:uppercase;letter-spacing:1px}
+.modal-sub{font-size:10px;color:var(--c-muted);margin-top:2px}
+.modal-body{padding:14px 18px}
+.modal-hl-box{background:rgba(0,0,0,0.5);border-radius:4px;padding:10px 12px;margin-bottom:12px}
+.modal-hl-lbl{font-size:9px;color:var(--c-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:3px}
+.modal-hl-txt{font-size:11px;color:var(--c-white);line-height:1.4}
+.modal-err{font-size:9px;color:var(--c-orange);margin-top:5px;display:none;align-items:center;gap:5px}
+.modal-field{display:flex;align-items:center;gap:10px;margin-bottom:9px}
+.modal-field label{font-size:10px;font-weight:700;color:var(--c-white);width:90px;flex-shrink:0}
+.btn-grp{display:flex;gap:5px}
+.tgb{padding:5px 12px;border:1px solid rgba(255,255,255,0.1);background:rgba(255,255,255,0.03);color:var(--c-muted);border-radius:3px;cursor:pointer;font-size:10px;font-weight:600;transition:all 0.15s}
+.tgb:hover{border-color:rgba(255,255,255,0.2);color:var(--c-grey)}
+.tgb.s-bull{border-color:var(--c-green);background:color-mix(in srgb,var(--c-green) 13%,transparent);color:var(--c-green)}
+.tgb.s-bear{border-color:var(--c-red);background:color-mix(in srgb,var(--c-red) 13%,transparent);color:var(--c-red)}
+.tgb.s-neut{border-color:var(--c-yellow);background:color-mix(in srgb,var(--c-yellow) 13%,transparent);color:var(--c-yellow)}
+.tgb.s-high{border-color:var(--c-green);background:color-mix(in srgb,var(--c-green) 13%,transparent);color:var(--c-green)}
+.tgb.s-med{border-color:var(--c-yellow);background:color-mix(in srgb,var(--c-yellow) 13%,transparent);color:var(--c-yellow)}
+.tgb.s-low{border-color:var(--c-grey);background:rgba(100,100,100,0.1);color:var(--c-grey)}
+.tgb.s-yn{border-color:var(--c-blue);background:color-mix(in srgb,var(--c-blue) 10%,transparent);color:var(--c-blue)}
+.minput{flex:1;background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.08);border-radius:3px;color:var(--c-grey);font-size:10px;padding:5px 8px;outline:none;transition:border 0.15s}
+.minput:focus{border-color:color-mix(in srgb,var(--c-green) 30%,transparent)}
+.minput::placeholder{color:var(--c-muted)}
+.modal-acts{display:flex;gap:7px;margin-top:13px}
+.btn-reana{flex:1;padding:9px;background:color-mix(in srgb,var(--c-green) 8%,transparent);border:1px solid color-mix(in srgb,var(--c-green) 25%,transparent);color:var(--c-green);border-radius:3px;cursor:pointer;font-size:11px;font-weight:600;transition:all 0.15s}
+.btn-reana:hover{background:rgba(0,255,136,0.15)}
+.btn-reana:disabled{opacity:0.5;cursor:not-allowed}
+.btn-apply{flex:1;padding:9px;background:var(--c-green);border:none;color:#000;border-radius:3px;cursor:pointer;font-size:11px;font-weight:700;transition:all 0.15s}
+.btn-apply:hover{background:var(--c-green)}
+.btn-cancel{padding:9px 14px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);color:var(--c-muted);border-radius:3px;cursor:pointer;font-size:11px}
+.btn-cancel:hover{color:var(--c-grey)}
+
+/* CONSOLE */
+.console-bg{position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:9998;display:none;align-items:center;justify-content:center}
+.console-bg.open{display:flex}
+.console-win{background:rgba(6,8,12,0.98);border:1px solid color-mix(in srgb,var(--c-green) 18%,transparent);border-radius:6px;width:80%;height:80%;display:flex;flex-direction:column;box-shadow:0 10px 40px rgba(0,0,0,0.9)}
+.console-hdr{padding:9px 14px;border-bottom:1px solid rgba(255,255,255,0.06);display:flex;justify-content:space-between;align-items:center}
+.console-hdr h2{font-size:12px;color:var(--c-green);font-weight:700}
+.console-close{background:none;border:none;color:var(--c-muted);font-size:18px;cursor:pointer}
+.console-close:hover{color:var(--c-white)}
+.console-out{flex:1;overflow-y:auto;padding:10px;font-family:'Courier New',monospace;font-size:11px;color:#0f0;background:rgba(0,0,0,0.9);line-height:1.5}
+.cline{margin:1px 0;word-break:break-all}
+
+/* CHAT MODAL */
+.chat-bg{position:fixed;inset:0;background:rgba(0,0,0,0.82);z-index:9997;display:none;align-items:flex-end;justify-content:flex-end;padding:20px}
+.chat-bg.open{display:flex}
+.chat-win{background:var(--c-card);border:1px solid color-mix(in srgb,var(--c-green) 22%,transparent);border-radius:8px;width:420px;height:580px;display:flex;flex-direction:column;box-shadow:0 16px 60px rgba(0,0,0,0.95);animation:chatSlideIn 0.2s ease}
+@keyframes chatSlideIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.chat-hdr{padding:12px 16px;border-bottom:1px solid rgba(255,255,255,0.07);display:flex;justify-content:space-between;align-items:center;flex-shrink:0}
+.chat-hdr-left{display:flex;flex-direction:column;gap:2px}
+.chat-hdr h2{font-size:12px;color:var(--c-green);font-weight:700;letter-spacing:1px;text-transform:uppercase}
+.chat-hdr-sub{font-size:9px;color:var(--c-muted)}
+.chat-close{background:none;border:none;color:var(--c-muted);font-size:18px;cursor:pointer;line-height:1}
+.chat-close:hover{color:var(--c-white)}
+.chat-msgs{flex:1;overflow-y:auto;padding:14px 14px 8px;display:flex;flex-direction:column;gap:10px;scroll-behavior:smooth}
+.chat-msg{display:flex;flex-direction:column;gap:3px;max-width:88%}
+.chat-msg.user{align-self:flex-end;align-items:flex-end}
+.chat-msg.assistant{align-self:flex-start;align-items:flex-start}
+.chat-bubble{padding:9px 12px;border-radius:10px;font-size:11.5px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
+.chat-msg.user .chat-bubble{background:color-mix(in srgb,var(--c-green) 15%,transparent);border:1px solid color-mix(in srgb,var(--c-green) 30%,transparent);color:var(--c-white)}
+.chat-msg.assistant .chat-bubble{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);color:var(--c-white)}
+.chat-msg.error .chat-bubble{background:rgba(255,51,88,0.08);border:1px solid rgba(255,51,88,0.25);color:var(--c-red)}
+.chat-role{font-size:9px;color:var(--c-muted);text-transform:uppercase;letter-spacing:0.8px;padding:0 4px}
+.chat-typing{display:flex;align-items:center;gap:5px;padding:9px 12px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:10px;align-self:flex-start}
+.chat-typing span{width:6px;height:6px;background:var(--c-muted);border-radius:50%;animation:typingDot 1.2s ease-in-out infinite}
+.chat-typing span:nth-child(2){animation-delay:0.2s}
+.chat-typing span:nth-child(3){animation-delay:0.4s}
+@keyframes typingDot{0%,60%,100%{transform:translateY(0);opacity:0.4}30%{transform:translateY(-4px);opacity:1}}
+.chat-footer{padding:10px 12px;border-top:1px solid rgba(255,255,255,0.07);display:flex;gap:8px;align-items:flex-end;flex-shrink:0}
+.chat-inp{flex:1;background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.1);border-radius:6px;color:var(--c-white);font-size:11.5px;padding:8px 11px;resize:none;outline:none;font-family:var(--c-font);max-height:90px;line-height:1.4;transition:border 0.15s}
+.chat-inp:focus{border-color:color-mix(in srgb,var(--c-green) 40%,transparent)}
+.chat-inp::placeholder{color:var(--c-muted)}
+.chat-send{padding:8px 13px;background:var(--c-green);color:#000;border:none;border-radius:6px;cursor:pointer;font-weight:700;font-size:12px;transition:all 0.15s;flex-shrink:0;align-self:flex-end}
+.chat-send:hover:not(:disabled){filter:brightness(1.1)}
+.chat-send:disabled{opacity:0.4;cursor:not-allowed}
+.chat-suggestions{display:flex;flex-wrap:wrap;gap:5px;padding:0 14px 10px;flex-shrink:0}
+.chat-sugg{padding:4px 9px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.1);border-radius:12px;color:var(--c-muted);font-size:9.5px;cursor:pointer;transition:all 0.15s;white-space:nowrap}
+.chat-sugg:hover{color:var(--c-green);border-color:color-mix(in srgb,var(--c-green) 35%,transparent);background:color-mix(in srgb,var(--c-green) 5%,transparent)}
+.chat-chart-btn{background:rgba(0,200,83,0.08);border:1px solid rgba(0,200,83,0.2);color:var(--c-green);border-radius:6px;cursor:pointer;font-size:14px;width:34px;height:34px;display:flex;align-items:center;justify-content:center;flex-shrink:0;align-self:flex-end;transition:all 0.15s}
+.chat-chart-btn:hover{background:rgba(0,200,83,0.18);border-color:var(--c-green)}
+.chat-chart-img{margin-top:8px;border-radius:6px;border:1px solid rgba(255,255,255,0.08);max-width:100%;display:block;cursor:zoom-in}
+.chat-chart-meta{font-size:9px;color:var(--c-muted);margin-top:4px}
+/* Discord-style image lightbox */
+#imgLightbox{display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.85);align-items:center;justify-content:center;cursor:zoom-out}
+#imgLightbox.open{display:flex}
+#imgLightbox img{max-width:90vw;max-height:90vh;border-radius:8px;box-shadow:0 8px 40px rgba(0,0,0,0.8);object-fit:contain;cursor:default}
+#imgLightbox .lb-close{position:absolute;top:18px;right:24px;color:#fff;font-size:28px;cursor:pointer;opacity:0.7;line-height:1}
+#imgLightbox .lb-close:hover{opacity:1}
+/* NOTES MODAL */
+.notes-bg{z-index:9998;align-items:center;justify-content:center}
+.notes-win{background:var(--c-card);border:1px solid rgba(255,171,0,0.2);border-radius:8px;width:780px;height:560px;display:flex;flex-direction:column;box-shadow:0 16px 60px rgba(0,0,0,0.95);animation:chatSlideIn 0.2s ease}
+.notes-hdr{padding:12px 16px;border-bottom:1px solid rgba(255,255,255,0.07);display:flex;justify-content:space-between;align-items:center;flex-shrink:0}
+.notes-hdr-left{display:flex;flex-direction:column;gap:2px}
+.notes-hdr h2{font-size:12px;color:#ffab00;font-weight:700;letter-spacing:1px;text-transform:uppercase;margin:0}
+.notes-new-btn{padding:5px 12px;background:rgba(255,171,0,0.1);border:1px solid rgba(255,171,0,0.3);color:#ffab00;border-radius:4px;cursor:pointer;font-size:9px;font-weight:700;transition:all 0.15s}
+.notes-new-btn:hover{background:rgba(255,171,0,0.2)}
+.notes-body{display:flex;flex:1;overflow:hidden}
+.notes-sidebar{width:180px;flex-shrink:0;border-right:1px solid rgba(255,255,255,0.06);overflow-y:auto;padding:8px 0}
+.notes-page-item{padding:8px 14px;font-size:10px;color:var(--c-grey);cursor:pointer;border-left:2px solid transparent;transition:all 0.15s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.notes-page-item:hover{color:var(--c-white);background:rgba(255,255,255,0.04)}
+.notes-page-item.active{color:#ffab00;border-left-color:#ffab00;background:rgba(255,171,0,0.05)}
+.notes-placeholder{padding:12px 14px;font-size:9px;color:var(--c-muted)}
+.notes-editor{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.notes-title-inp{background:transparent;border:none;border-bottom:1px solid rgba(255,255,255,0.07);color:var(--c-white);font-size:13px;font-weight:700;padding:12px 16px;outline:none;font-family:var(--c-font);flex-shrink:0}
+.notes-title-inp::placeholder{color:var(--c-muted)}
+.notes-content-inp{flex:1;background:transparent;border:none;color:rgba(255,255,255,0.85);font-size:11.5px;padding:12px 16px;outline:none;resize:none;font-family:var(--c-font);line-height:1.65}
+.notes-content-inp::placeholder{color:var(--c-muted)}
+.notes-footer{padding:8px 14px;border-top:1px solid rgba(255,255,255,0.06);display:flex;justify-content:space-between;align-items:center;flex-shrink:0}
+.notes-save-btn{padding:5px 12px;background:rgba(0,200,83,0.1);border:1px solid rgba(0,200,83,0.3);color:var(--c-green);border-radius:4px;cursor:pointer;font-size:9px;font-weight:700;transition:all 0.15s}
+.notes-save-btn:hover{background:rgba(0,200,83,0.2)}
+.notes-del-btn{padding:5px 12px;background:transparent;border:1px solid rgba(255,51,88,0.25);color:var(--c-red);border-radius:4px;cursor:pointer;font-size:9px;transition:all 0.15s}
+.notes-del-btn:hover{background:rgba(255,51,88,0.1)}
+
+/* THEME MODAL */
+.th-group-lbl{font-size:9px;font-weight:700;color:var(--c-teal,#00c8f0);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:6px}
+.th-row{display:flex;align-items:center;gap:10px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,0.03)}
+.th-lbl{font-size:10px;color:var(--c-grey);width:160px;flex-shrink:0}
+.th-swatch{width:22px;height:22px;border-radius:4px;border:1px solid rgba(255,255,255,0.15);flex-shrink:0;cursor:pointer;transition:transform 0.1s}
+.th-swatch:hover{transform:scale(1.1)}
+.th-inp{flex:1;background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.08);border-radius:3px;color:var(--c-grey);font-size:11px;padding:4px 8px;outline:none;font-family:'Courier New',monospace;transition:border 0.15s}
+.th-inp:focus{border-color:color-mix(in srgb,var(--c-green) 35%,transparent)}
+.th-inp.invalid{border-color:rgba(255,51,88,0.6);color:var(--c-red)}
+.th-sel{flex:1;background:rgba(0,0,0,0.5);border:1px solid rgba(255,255,255,0.08);border-radius:3px;color:var(--c-grey);font-size:11px;padding:4px 8px;outline:none;cursor:pointer}
+.th-sel:focus{border-color:color-mix(in srgb,var(--c-green) 35%,transparent)}
+
+.placeholder{height:100%;min-height:200px;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--c-muted);font-size:11px;line-height:1.8;font-style:italic;letter-spacing:0.4px;opacity:0.55;padding:20px;}
+/* HISTORY MODAL */
+.hist-bg{position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:9999;display:none;align-items:center;justify-content:center}
+.hist-bg.open{display:flex}
+.hist-win{background:var(--c-card);border:1px solid color-mix(in srgb,var(--c-blue) 22%,transparent);border-radius:6px;width:900px;max-width:96vw;height:82vh;display:flex;flex-direction:column;box-shadow:0 10px 50px rgba(0,0,0,0.9)}
+.hist-hdr{padding:11px 18px;border-bottom:1px solid rgba(255,255,255,0.06);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.hist-hdr h2{font-size:12px;color:var(--c-blue);font-weight:700;letter-spacing:1px;text-transform:uppercase}
+.hist-hdr-right{display:flex;align-items:center;gap:10px}
+.hist-sub{font-size:9px;color:var(--c-muted)}
+.hist-body{display:flex;flex:1;overflow:hidden}
+.hist-list{width:220px;flex-shrink:0;overflow-y:auto;border-right:1px solid rgba(255,255,255,0.06)}
+.hist-entry{padding:9px 12px;border-bottom:1px solid rgba(255,255,255,0.04);cursor:pointer;transition:background 0.12s}
+.hist-entry:hover{background:rgba(255,255,255,0.04)}
+.hist-entry.active{background:color-mix(in srgb,var(--c-blue) 10%,transparent);border-left:2px solid var(--c-blue)}
+.he-ts{font-size:9px;color:var(--c-muted);margin-bottom:3px}
+.he-scores{display:flex;gap:6px;align-items:center}
+.he-score{font-size:11px;font-weight:700}
+.he-win{font-size:8px;color:var(--c-muted);margin-top:2px}
+.hist-detail{flex:1;overflow-y:auto;padding:12px 16px}
+.hist-placeholder{height:100%;display:flex;align-items:center;justify-content:center;color:var(--c-muted);font-size:11px;font-style:italic;opacity:0.5}
+.hd-scores{display:flex;gap:10px;margin-bottom:14px}
+.hd-sc{flex:1;padding:10px 12px;border-radius:4px;border:1px solid transparent;text-align:center}
+.hd-sc.bull{background:color-mix(in srgb,var(--c-green) 9%,transparent);border-color:color-mix(in srgb,var(--c-green) 22%,transparent)}
+.hd-sc.bear{background:color-mix(in srgb,var(--c-red) 9%,transparent);border-color:rgba(255,23,68,0.22)}
+.hd-sc.neut{background:color-mix(in srgb,var(--c-yellow) 6%,transparent);border-color:color-mix(in srgb,var(--c-yellow) 18%,transparent)}
+.hd-ticker{font-size:11px;font-weight:700;color:var(--c-muted);margin-bottom:3px}
+.hd-val{font-size:22px;font-weight:700}
+.hd-dir{font-size:9px;font-weight:600;margin-top:1px}
+.hd-section{margin-bottom:12px}
+.hd-sec-title{font-size:9px;font-weight:700;color:var(--c-muted);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:5px;padding-bottom:3px;border-bottom:1px solid rgba(255,255,255,0.05)}
+.hd-kv{display:flex;justify-content:space-between;align-items:center;padding:3px 0;font-size:10px;border-bottom:1px solid rgba(255,255,255,0.025)}
+.hd-kv .hk{color:var(--c-muted);font-size:9px}.hd-kv .hv{font-weight:500}
+.hd-t1{padding:4px 0;border-bottom:1px solid rgba(255,255,255,0.03);font-size:10px}
+.hd-t1-name{font-weight:600;color:var(--c-grey)}.hd-t1-tone{font-size:9px;margin-top:1px}
+.sparkline-wrap{margin-bottom:14px}
+.sparkline-title{font-size:9px;font-weight:700;color:var(--c-muted);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:6px}
+.sparkline-row{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.sparkline-lbl{font-size:9px;color:var(--c-muted);width:24px;flex-shrink:0}
+.sparkline-svg{flex:1}
+
+::-webkit-scrollbar{width:5px}
+
+/* TICKER */
+.ticker-bar{background:rgba(0,0,0,0.92);border-top:1px solid rgba(255,255,255,0.06);height:24px;overflow:hidden;display:flex;align-items:center;flex-shrink:0;position:relative}
+.ticker-inner{display:flex;align-items:center;white-space:nowrap;animation:tickerScroll 60s linear infinite}
+.ticker-inner:hover{animation-play-state:paused}
+@keyframes tickerScroll{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+.ticker-item{display:inline-flex;align-items:center;gap:8px;padding:0 24px;font-size:9.5px;color:var(--c-muted);border-right:1px solid rgba(255,255,255,0.06)}
+.ticker-src{color:var(--c-green);font-weight:700;font-size:8px;text-transform:uppercase;letter-spacing:0.5px;flex-shrink:0}
+.ticker-hl{color:#6a7f96}
+.ticker-dot{color:var(--c-muted);font-size:8px;flex-shrink:0}
+</style>
+</head>
+<body>
+<div class="bg-image"></div>
+<div class="app">
+
+<header>
+  <div>
+    <div class="logo-text"><span class="brand">FUTURES</span> <span class="accent">NEWS BIAS SCANNER</span></div>
+    <div class="logo-sub">NQ <span>·</span> ES <span>·</span> GC — RULES + LOCAL AI <span>·</span> ZERO PAID APIs</div>
+  </div>
+  <div class="mkt-pill" id="mktPill">
+    <div class="mkt-dot" id="mktDot"></div>
+    <span class="mkt-label" id="mktLabel">—</span>
+    <span class="mkt-kz" id="mktKz"></span>
+    <span class="mkt-time" id="mktTime"></span>
+  </div>
+  <div class="hdr-right">
+    <div class="label-group">
+      <div class="lbl">Live Watch</div>
+      <div id="autoBtn" class="auto-btn" onclick="toggleAuto()">🔄 OFF</div>
+    </div>
+    <div class="label-group">
+      <div class="lbl">Time Window</div>
+      <div class="time-btns">
+        <button class="tbtn active" onclick="setWin(6,this)">6h</button>
+        <button class="tbtn" onclick="setWin(24,this)">24h</button>
+        <button class="tbtn" onclick="setWin(48,this)">48h</button>
+        <button class="tbtn" onclick="setWin(72,this)">72h</button>
+      </div>
+    </div>
+    <button class="run-btn" id="runBtn" onclick="runScan()">▶ RUN SCAN</button>
+    <div class="label-group">
+      <div class="lbl">Console</div>
+      <div class="fbtn" onclick="openConsole()" style="margin:0">📋 CONSOLE</div>
+      <div class="fbtn" onclick="openChat()" style="margin:0;border-color:color-mix(in srgb,var(--c-green) 30%,transparent);color:var(--c-green)">💬 CHAT</div>
+    </div>
+    <div class="status-badge" id="statusBadge">
+      <div class="sdot"></div><span id="statusTxt">Ready</span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="panel">
+    <div class="panel-title">BIAS</div>
+    <div class="panel-body" id="biasPanel"><div class="placeholder">Select a time window and click ▶ RUN SCAN to start</div></div>
+  </div>
+  <div class="panel">
+    <div class="panel-title">WHY</div>
+    <div class="panel-body" id="whyPanel"><div class="placeholder">Analysis results will appear here</div></div>
+  </div>
+  <div class="panel">
+    <div class="panel-title">EVENTS</div>
+    <div class="panel-body" id="evPanel" style="padding:0"><div class="placeholder">Headlines and calendar events will appear after a scan</div></div>
+  </div>
+</main>
+
+<!-- TICKER BAR -->
+<div class="ticker-bar" id="tickerBar">
+  <div class="ticker-inner" id="tickerInner">
+    <span class="ticker-item"><span class="ticker-src">Scanner</span><span class="ticker-hl">Run a scan to populate the ticker with live headlines&#8230;</span></span>
+  </div>
+</div>
+
+<footer>
+  <span class="fstatus" id="fstatus">No analysis yet</span>
+  <div class="fbtns"><div class="fbtn" onclick="openHelp()">? HELP</div><div class="fbtn" onclick="openCache()">🗄 CACHE</div><div class="fbtn" onclick="openTheme()">⚙ THEME</div><div class="fbtn" onclick="openHistory()" id="histBtn">🕘 HISTORY</div><div class="fbtn" onclick="openNotes()" style="border-color:color-mix(in srgb,#ffab00 25%,transparent);color:#ffab00">📝 NOTES</div></div>
+</footer>
+</div>
+
+
+<!-- HELP MODAL -->
+<div class="help-bg" id="helpBg" onclick="closeHelpBg(event)">
+  <div class="help-win">
+    <div class="help-hdr">
+      <div class="help-hdr-left">
+        <h2>? Futures News Bias Scanner — Help Guide</h2>
+        <p>Everything you need to understand and operate the scanner</p>
+      </div>
+      <button class="console-close" onclick="closeHelp()">✕</button>
+    </div>
+    <div class="help-body">
+      <div class="help-nav" id="helpNav">
+        <div class="help-nav-item active" data-sec="overview" onclick="helpNav(this,'overview')">1. Overview</div>
+        <div class="help-nav-item" data-sec="topbar" onclick="helpNav(this,'topbar')">2. Top Bar</div>
+        <div class="help-nav-item" data-sec="bias" onclick="helpNav(this,'bias')">3. Bias Panel</div>
+        <div class="help-nav-item" data-sec="scores" onclick="helpNav(this,'scores')">4. Scores</div>
+        <div class="help-nav-item" data-sec="why" onclick="helpNav(this,'why')">5. Why Panel</div>
+        <div class="help-nav-item" data-sec="ollama" onclick="helpNav(this,'ollama')">6. Ollama AI Analysis</div>
+        <div class="help-nav-item" data-sec="events" onclick="helpNav(this,'events')">7. Events Panel</div>
+        <div class="help-nav-item" data-sec="killzones" onclick="helpNav(this,'killzones')">8. ICT Killzones</div>
+        <div class="help-nav-item" data-sec="chat" onclick="helpNav(this,'chat')">9. APEX Chat</div>
+        <div class="help-nav-item" data-sec="cache" onclick="helpNav(this,'cache')">10. Disk Cache</div>
+        <div class="help-nav-item" data-sec="history" onclick="helpNav(this,'history')">11. Scan History</div>
+        <div class="help-nav-item" data-sec="console" onclick="helpNav(this,'console')">12. Console</div>
+        <div class="help-nav-item" data-sec="theme" onclick="helpNav(this,'theme')">13. Theme</div>
+        <div class="help-nav-item" data-sec="tips" onclick="helpNav(this,'tips')">14. Tips & Workflow</div>
+      </div>
+      <div class="help-content">
+
+        <!-- 1. OVERVIEW -->
+        <div class="help-section active" id="help-overview">
+          <h3>1. Overview &amp; Layout</h3>
+          <p>The <strong style="color:var(--c-teal)">Futures News Bias Scanner</strong> is a tool that reads financial news headlines in real time and figures out which direction the market is likely leaning — up (bullish), down (bearish), or sideways (neutral) — for three futures markets: NQ (Nasdaq tech stocks), ES (S&amp;P 500 broad market), and GC (Gold).</p>
+          <p>Think of it like a news sentiment dashboard. Instead of reading 150+ headlines yourself before the market opens, this tool does it for you, weighs up what the news is saying, and gives you a directional score so you can see the bigger picture at a glance.</p>
+          <img src="/static/help/overview.png" onerror="this.style.display='none'" class="help-img" alt="App overview">
+          <h4>The Three Panels</h4>
+          <ul>
+            <li><strong style="color:var(--c-green)">BIAS (left)</strong> — The bottom line. Shows you the direction and strength for each market, plus a plain-English summary of what's driving it.</li>
+            <li><strong style="color:var(--c-green)">WHY (centre)</strong> — The evidence. Shows exactly which news stories and economic signals are pushing the score in each direction.</li>
+            <li><strong style="color:var(--c-green)">EVENTS (right)</strong> — The raw feed. Every headline the scanner pulled in, sorted by time. You can filter and read them.</li>
+          </ul>
+          <div class="help-note"><p>💡 This tool runs entirely on your own computer — nothing is sent to any paid external service. The AI (Ollama) runs locally on your machine.</p></div>
+        </div>
+
+        <!-- 2. TOP BAR -->
+        <div class="help-section" id="help-topbar">
+          <h3>2. Top Bar</h3>
+          <img src="/static/help/topbar_market_status.png" onerror="this.style.display='none'" class="help-img" alt="Market status pill">
+          <p style="font-size:9px;color:var(--c-muted);margin:-6px 0 6px;font-style:italic">↑ The session clock pill — colour changes based on which killzone is active</p>
+          <img src="/static/help/topbar_controls.png" onerror="this.style.display='none'" class="help-img" alt="Time window and run scan controls">
+          <p style="font-size:9px;color:var(--c-muted);margin:-6px 0 6px;font-style:italic">↑ Live Watch toggle, Time Window selector, and RUN SCAN button</p>
+          <img src="/static/help/topbar_status_badge.png" onerror="this.style.display='none'" class="help-img" alt="Status badge scanning">
+          <p style="font-size:9px;color:var(--c-muted);margin:-6px 0 6px;font-style:italic">↑ Status badge shown mid-scan</p>
+          <h4>Session Clock (left side)</h4>
+          <p>Shows the current New York time and which trading session is active. The coloured dot tells you at a glance whether you're in a high-activity window:</p>
+          <div class="help-kv"><span class="help-k">🟢 Green dot</span><span class="help-v">You're in the NY AM killzone (9:30 AM–12 PM ET) — the busiest, most reliable time of day for US futures</span></div>
+          <div class="help-kv"><span class="help-k">🟡 Yellow dot</span><span class="help-v">London or NY PM session — still active, but lower probability than NY AM</span></div>
+          <div class="help-kv"><span class="help-k">⚪ Grey dot</span><span class="help-v">Off-hours or Asia session — lighter institutional activity</span></div>
+          <h4>Live Watch</h4>
+          <p>When turned ON, the scanner automatically checks for new headlines every few minutes and quietly updates the scores in the background. You don't need to click anything — it keeps itself fresh. Turn it OFF if you want the scanner to stay still.</p>
+          <h4>Time Window (6h / 24h / 48h / 72h)</h4>
+          <p>How far back the scanner looks for news. If you pick <strong>6h</strong>, it only reads headlines from the last 6 hours — very fresh, very reactive. If you pick <strong>72h</strong>, it reads 3 days of news for a bigger picture view. For most morning sessions, 6h or 24h works best.</p>
+          <h4>RUN SCAN</h4>
+          <p>Click this to start a fresh scan right now. It pulls in the latest headlines, checks what it already knows, and only asks the AI to analyse headlines it hasn't seen before. Shows "Scanning…" while it's working.</p>
+        </div>
+
+        <!-- 3. BIAS PANEL -->
+        <div class="help-section" id="help-bias">
+          <h3>3. Bias Panel</h3>
+          <img src="/static/help/bias.png" onerror="this.style.display='none'" class="help-img" alt="Bias panel">
+          <h4>Market Narrative</h4>
+          <img src="/static/help/narrative.png" onerror="this.style.display='none'" class="help-img" alt="Market narrative box">
+          <p>A plain-English paragraph generated by the AI summarising what today's news means for the market. It's written to give you the "so what" — not just a list of facts, but what those facts imply for traders right now.</p>
+          <h4>Tier 1 — Macro</h4>
+          <p>These are the biggest market-moving events: CPI (inflation data), PCE (the Fed's preferred inflation measure), and FOMC/Powell/Fed (central bank news). If the scanner found a headline for one of these, it shows ✓ and highlights what it said. If not, it shows ✗. These events override almost everything else.</p>
+          <h4>Rate Expectations</h4>
+          <p>Is the market talking about interest rate cuts or hikes? This shows which way the rate conversation is leaning. Rate expectations are one of the biggest drivers of stock market direction — cuts tend to be bullish for stocks, hikes tend to be bearish.</p>
+          <h4>Macro Regime</h4>
+          <p>The overall "mood" of the market based on the news. <strong>HAWKISH</strong> means inflation is the worry and rates may rise (bad for stocks). <strong>DOVISH</strong> means the Fed is likely to cut rates (good for stocks). <strong>RISK-OFF</strong> means fear is in the market — people are moving to safe havens like gold and cash.</p>
+          <h4>Risk Sentiment</h4>
+          <p>Are traders feeling confident or scared? <strong>RISK ON</strong> means appetite is up — people are buying stocks. <strong>RISK OFF</strong> means fear is elevated — people are buying gold and selling equities. If this contradicts the bias, a warning appears.</p>
+        </div>
+
+        <!-- 4. SCORES -->
+        <div class="help-section" id="help-scores">
+          <h3>4. Scores (NQ / ES / GC)</h3>
+          <img src="/static/help/scores.png" onerror="this.style.display='none'" class="help-img" alt="Scores">
+          <p>Each market gets a score from <strong>−6 to +6</strong>. Positive = bullish (market likely to go up). Negative = bearish (market likely to go down). The further from zero, the stronger the signal.</p>
+          <div class="help-kv"><span class="help-k">+4 to +6</span><span class="help-v"><span class="help-chip bull">Bullish High</span> — Multiple strong bullish signals align. Clear upward lean from the news.</span></div>
+          <div class="help-kv"><span class="help-k">+1 to +3</span><span class="help-v"><span class="help-chip bull">Bullish Low</span> — More bullish headlines than bearish, but the signal is mild. Don't overcommit.</span></div>
+          <div class="help-kv"><span class="help-k">0</span><span class="help-v"><span class="help-chip neut">Neutral</span> — The news is mixed or quiet. No clear edge from headlines alone.</span></div>
+          <div class="help-kv"><span class="help-k">−1 to −3</span><span class="help-v"><span class="help-chip bear">Bearish Low</span> — More bearish headlines than bullish. Mild downward lean.</span></div>
+          <div class="help-kv"><span class="help-k">−4 to −6</span><span class="help-v"><span class="help-chip bear">Bearish High</span> — Dominant bearish headline flow. Strong downward lean from the news.</span></div>
+          <p>The <strong>percentage bar</strong> below the number shows how strong the signal is relative to the maximum possible. A score of −2 at 50% bar means there's a moderate amount of evidence behind it. A score of −1 at 5% bar means barely anything is driving it.</p>
+          <h4>How the Score Is Calculated</h4>
+          <p>The score combines two things: a fast <strong>keyword rules check</strong> (the scanner looks for specific words and phrases across hundreds of headlines and assigns points) plus an <strong>AI analysis</strong> where the local Ollama model reads each headline and gives its own bullish/bearish rating. The two are blended together (60% rules, 40% AI by default) to give the final number.</p>
+        </div>
+
+        <!-- 5. WHY PANEL -->
+        <div class="help-section" id="help-why">
+          <h3>5. Why Panel</h3>
+          <img src="/static/help/why.png" onerror="this.style.display='none'" class="help-img" alt="Why panel">
+          <p>The WHY panel shows you the receipts — every piece of evidence that contributed to the score, broken into sections you can expand and collapse.</p>
+          <h4>Yield &amp; DXY — Confirmation Layers</h4>
+          <p>The <strong>10-year Treasury yield</strong> and the <strong>US Dollar Index (DXY)</strong> are checked as confirmation signals. When the dollar falls, it often supports equities (stocks go up). When yields rise, borrowing gets more expensive and stocks tend to fall. If these align with the headline bias, it adds confidence to the score.</p>
+          <h4>Secondary Data</h4>
+          <p>Economic releases like GDP, Retail Sales, Jobless Claims, and PMI/ISM. These are supporting signals — they matter, but they get "suppressed" (dimmed out) if a bigger Tier 1 event like CPI or FOMC is already dominating the picture.</p>
+          <h4>Ollama AI Analysis</h4>
+          <p>See section 6 for a full breakdown of the AI section.</p>
+          <h4>Why — Full Checklist</h4>
+          <p>A complete tick-list of every macro topic the scanner checked — CPI, PCE, FOMC, GDP, etc. — showing which ones it found headlines for and which ones it didn't find anything on.</p>
+          <h4>Score Math</h4>
+          <p>The actual numbers behind the final score. Shows each tier's contribution, any multipliers applied, and how they add up to the final NQ / ES / GC numbers. Useful if you want to verify exactly where a score is coming from.</p>
+        </div>
+
+        <!-- 6. OLLAMA AI ANALYSIS -->
+        <div class="help-section" id="help-ollama">
+          <h3>6. Ollama AI Analysis</h3>
+          <img src="/static/help/ollama.png" onerror="this.style.display='none'" class="help-img" alt="Ollama AI analysis section">
+          <p>This section shows what the local AI (Ollama) thinks about the headlines. The AI reads each one and decides: is this bullish or bearish for stocks? For gold? How confident is it?</p>
+          <h4>EQ avg &amp; GC avg</h4>
+          <p><strong>EQ avg</strong> is the AI's average opinion on equity direction across all headlines. <strong>GC avg</strong> is the same for gold. These are the AI's raw scores before they get blended with the rules layer. The count shows how many headlines were scored, how many it couldn't analyse, and how many were read from full article bodies (RSS).</p>
+          <h4>Reasoning Samples</h4>
+          <p>A few sentence snippets showing how the AI explained its thinking — e.g. <em>"headline indicates a hawkish stance with the phrase 'rate-cut bets being upset'"</em>. This helps you sanity-check whether the AI is reading things correctly.</p>
+          <h4>The Headline List</h4>
+          <p>Every headline scored by the AI is listed here with colour-coded chips showing its direction:</p>
+          <ul>
+            <li><span class="help-chip bull">EQ+1</span> — AI thinks this headline is positive for stocks</li>
+            <li><span class="help-chip bear">EQ-1</span> — AI thinks this headline is negative for stocks</li>
+            <li><span class="help-chip neut">EQ—</span> — AI sees no clear equity signal in this headline</li>
+            <li><span class="help-chip bull">GC+1</span> — Positive for gold &nbsp;&nbsp; <span class="help-chip bear">GC-1</span> — Negative for gold</li>
+          </ul>
+          <p>An <strong>RSS</strong> tag means the AI read the full article body, not just the headline title — giving a more accurate analysis. A <strong>⚠</strong> icon means the AI couldn't make sense of that particular headline.</p>
+          <p>The tier badge (<strong>HIG</strong> / <strong>MED</strong>) shows how much the AI trusted its own analysis — High confidence carries more weight in the final score.</p>
+          <h4>Hovering on a Headline</h4>
+          <p>Hover over any headline in the list to see the AI's full verdict in a small popup panel:</p>
+          <img src="/static/help/headline_hover.png" onerror="this.style.display='none'" class="help-img" alt="Headline hover panel">
+          <ul>
+            <li><strong>Direction &amp; colour</strong> — Bullish (green) or Bearish (red)</li>
+            <li><strong>Confidence</strong> — <span class="help-chip hi">high</span> <span class="help-chip med">medium</span> <span class="help-chip lo">low</span> — how sure the AI is</li>
+            <li><strong>EQ / GC scores</strong> — The actual numbers it assigned</li>
+            <li><strong>Reasoning</strong> — Why the AI gave that verdict</li>
+            <li><strong>Source</strong> — Whether it used the headline title or the full article body</li>
+          </ul>
+          <h4>Clicking to Override</h4>
+          <img src="/static/help/override.png" onerror="this.style.display='none'" class="help-img" alt="Manual context override panel">
+          <p>If you disagree with the AI's reading, click the headline to open the <strong>Manual Override</strong> panel. You can change the direction, confidence, and reasoning — then apply it immediately. Your correction is saved to disk and used in all future scans.</p>
+          <div class="help-note"><p>💡 Headlines the AI has already scored are saved to disk. On the next scan, those headlines are loaded instantly without the AI re-analysing them — which is why scans get faster over time.</p></div>
+        </div>
+
+        <!-- 7. EVENTS PANEL -->
+        <div class="help-section" id="help-events">
+          <h3>7. Events Panel</h3>
+          <img src="/static/help/events.png" onerror="this.style.display='none'" class="help-img" alt="Events panel">
+          <p>The right-hand panel is your raw news feed — every headline the scanner pulled in, sorted from newest to oldest.</p>
+          <h4>Reading the Feed</h4>
+          <p>Each entry shows the source (Bloomberg, CNBC, Reuters, etc.), how long ago it was published, and the headline. <span style="color:#00ff88">NEW</span> badges appear on anything published since the last scan — these are the fresh headlines that may have changed the score.</p>
+          <p>Sources like Bloomberg, Reuters, and CNBC carry more weight in the scoring engine than general news aggregators.</p>
+          <h4>Filtering</h4>
+          <p>Use the search bar at the top to filter by keyword. If you want to see only Fed-related headlines, type "Fed". If you're watching oil, type "crude". Useful for quickly checking if there's anything specific worth reading.</p>
+          <h4>Scrolling Ticker</h4>
+          <img src="/static/help/ticker.png" onerror="this.style.display='none'" class="help-img" alt="Headline ticker bar">
+          <p>The bar running along the bottom of the screen scrolls all fetched headlines continuously. Hover to pause. This gives you a live glance at the news flow without opening the Events panel.</p>
+          <h4>Headline Count</h4>
+          <p>The number in the top right (e.g. <em>174 headlines</em>) shows how many total headlines the scanner found in your selected time window. More headlines generally means a more reliable score.</p>
+        </div>
+
+        <!-- 8. ICT KILLZONES -->
+        <div class="help-section" id="help-killzones">
+          <h3>8. ICT Killzones</h3>
+          <p>Killzones are specific time windows during the trading day when big institutional players (banks, hedge funds) are most active. These are the windows where price moves with the most purpose and the least noise — making them the best times to act on a bias.</p>
+          <p>The session pill in the top-left corner changes colour to show you which killzone is active right now.</p>
+          <div class="help-kv"><span class="help-k">Asia Killzone</span><span class="help-v"><strong>7:00 PM – 10:00 PM ET</strong> — Overnight session. Liquidity builds, ranges form. Best used for planning, not entries.</span></div>
+          <div class="help-kv"><span class="help-k">London Killzone</span><span class="help-v"><strong>2:00 AM – 5:00 AM ET</strong> — European banks come online. Often sets the high or low of the day. Can give early signals for the NY session.</span></div>
+          <div class="help-kv"><span class="help-k">NY AM Killzone</span><span class="help-v"><strong>9:30 AM – 12:00 PM ET</strong> — The most important window of the day. US institutions are active, volume is highest, and news bias is most likely to play out in price.</span></div>
+          <div class="help-kv"><span class="help-k">NY PM Killzone</span><span class="help-v"><strong>1:00 PM – 4:00 PM ET</strong> — Afternoon session. Watch for continuation of the morning move, or a reversal as late-day positioning kicks in.</span></div>
+          <div class="help-note"><p>💡 The scanner's bias is most useful when you check it <em>before or during</em> the NY AM killzone. A bias confirmed by both the news and the killzone timing gives you the strongest setup.</p></div>
+          <p style="font-size:9px;color:#777">All times are Eastern Time (ET). UTC−4 during Daylight Saving, UTC−5 during Standard Time.</p>
+        </div>
+
+        <!-- 9. APEX CHAT -->
+        <div class="help-section" id="help-chat">
+          <h3>9. APEX Chat</h3>
+          <img src="/static/help/chat.png" onerror="this.style.display='none'" class="help-img" alt="APEX chat">
+          <p><strong style="color:var(--c-teal)">APEX</strong> is an AI market analyst built into the scanner. When you open the chat, it already knows everything from the latest scan — the scores, the headlines, the regime, the macro events — so you can ask it questions in plain English and get answers tailored to the current market picture.</p>
+          <h4>What to Ask</h4>
+          <ul>
+            <li><em>"Break down the NQ bias and why"</em> — Get a narrative explanation of what's driving the NQ score</li>
+            <li><em>"What's gold signalling right now?"</em> — Understand what the GC score means in context</li>
+            <li><em>"How does this CPI print affect futures?"</em> — Ask about a specific macro event</li>
+            <li><em>"What are the key levels to watch this week?"</em> — Get a broader market perspective</li>
+          </ul>
+          <h4>Quick Prompt Buttons</h4>
+          <p>Pre-built question buttons appear in the chat for the most common questions. Click any of them to send instantly — no typing needed.</p>
+          <div class="help-warn"><p>⚠ APEX requires an internet connection and a valid API key in your .env file. It uses an external AI service.</p></div>
+        </div>
+
+        <!-- 10. DISK CACHE -->
+        <div class="help-section" id="help-cache">
+          <h3>10. Disk Cache</h3>
+          <img src="/static/help/cache.png" onerror="this.style.display='none'" class="help-img" alt="Disk cache inspector">
+          <p>The scanner saves the AI's analysis of every headline it scores to your hard drive. The next time that same headline appears (same title), the scanner loads the saved score instead of asking the AI again — saving time and processing power.</p>
+          <p>Think of it like a memory bank. The longer you use the scanner, the more headlines it has already seen, and the faster each new scan becomes.</p>
+          <h4>The Three Cache Files</h4>
+          <div class="help-kv"><span class="help-k">Headline Cache</span><span class="help-v">Saves the AI's score, direction, confidence, and reasoning for every headline ever analysed.</span></div>
+          <div class="help-kv"><span class="help-k">Article Cache</span><span class="help-v">Saves the full text of articles it fetched, so it doesn't re-download them on the next scan.</span></div>
+          <div class="help-kv"><span class="help-k">Summary Cache</span><span class="help-v">Saves the last 30 completed scan results for the History panel.</span></div>
+          <h4>Weekly Auto-Wipe</h4>
+          <p>All cache files automatically delete themselves after 7 days. This keeps the data fresh — old headlines from a different macro environment shouldn't influence today's score. After a wipe, the scanner rebuilds everything from scratch on the next run.</p>
+          <p>You can also manually clear any cache from the <strong>🗄 CACHE</strong> inspector in the footer — useful if you want a completely fresh AI read after a major market event.</p>
+        </div>
+
+        <!-- 11. HISTORY -->
+        <div class="help-section" id="help-history">
+          <h3>11. Scan History</h3>
+          <img src="/static/help/history.png" onerror="this.style.display='none'" class="help-img" alt="Scan history">
+          <p>Click <strong>🕘 HISTORY</strong> in the footer to see your last 20 scans. Click any entry to view its full results — scores, regime, macro events found, AI averages, and more.</p>
+          <h4>Score Trend</h4>
+          <p>A small chart at the top of the detail view shows how NQ, ES, and GC scores have moved across your recent scans. This is great for spotting whether the bias is building stronger, fading, or reversing over the course of a session or day.</p>
+          <p>History is saved to disk and stays available even after you restart the server.</p>
+        </div>
+
+        <!-- 12. CONSOLE -->
+        <div class="help-section" id="help-console">
+          <h3>12. Console</h3>
+          <img src="/static/help/console.png" onerror="this.style.display='none'" class="help-img" alt="Console">
+          <p>The <strong>CONSOLE</strong> button in the top bar opens a live log of everything the scanner is doing behind the scenes. You don't need to use this during normal operation — it's mainly for troubleshooting or if you're curious about what the AI is processing.</p>
+          <p>It shows each scan step in real time: how many headlines were fetched, how many were already cached, how many were sent to Ollama, and the final averages when complete. Example:</p>
+          <ul>
+            <li><code>Auto-scan — fetching headlines (138 cached)...</code></li>
+            <li><code>127 new headline(s) — scoring with Ollama...</code></li>
+            <li><code>Auto-scan complete — 0 new scored, 138 total cached. EQ avg: +0.03, GC avg: +0.15</code></li>
+          </ul>
+        </div>
+
+        <!-- 13. THEME -->
+        <div class="help-section" id="help-theme">
+          <h3>13. Theme &amp; Customisation</h3>
+          <img src="/static/help/theme.png" onerror="this.style.display='none'" class="help-img" alt="Theme modal">
+          <p>Click <strong>⚙ THEME</strong> in the footer to personalise the scanner's appearance. Every colour in the interface can be changed — accent colours, background shades, and text colours. Changes apply instantly, no restart needed.</p>
+          <p>If you go too far and want to start over, click <strong>Reset defaults</strong> to restore the original dark green theme.</p>
+        </div>
+
+        <!-- 14. TIPS -->
+        <div class="help-section" id="help-tips">
+          <h3>14. Tips &amp; Workflow</h3>
+          <h4>Recommended Morning Routine</h4>
+          <ul>
+            <li>Open the scanner 15–20 minutes before 9:30 AM ET (NY AM killzone opens).</li>
+            <li>Click <strong>RUN SCAN</strong> with a <strong>6h</strong> or <strong>24h</strong> window for the most current picture.</li>
+            <li>Check the <strong>Macro Regime</strong> first — this tells you the overall environment (hawkish, dovish, risk-off).</li>
+            <li>Look at <strong>Tier 1 Macro</strong> — if CPI or FOMC is in the news, that's the dominant story. Everything else takes a back seat.</li>
+            <li>Read the <strong>Market Narrative</strong> for the plain-English summary.</li>
+            <li>Ask <strong>APEX</strong> to break down the NQ or ES bias if you want more detail.</li>
+            <li>Turn on <strong>Live Watch</strong> to keep the scanner updating while you trade.</li>
+          </ul>
+          <h4>Reading the Score</h4>
+          <ul>
+            <li><strong>±1 at Low confidence</strong> — Weak signal. The news is mixed. Proceed with caution and rely more on your price action.</li>
+            <li><strong>±3–4 at High confidence</strong> — Strong signal. Multiple high-quality sources agree. The news is clearly telling a directional story.</li>
+            <li><strong>GC Bullish + NQ/ES Bearish</strong> — Classic fear setup. Something spooked the market (geopolitical risk, inflation shock, banking concern). Money is moving from stocks to gold.</li>
+            <li><strong>GC Bearish + NQ/ES Bullish</strong> — Risk-on mode. Growth and optimism are the theme. Money is moving from safe havens into equities.</li>
+          </ul>
+          <h4>Important Reminder</h4>
+          <div class="help-note"><p>💡 The bias score is a <em>news-based directional lean</em> — not a guaranteed trade signal. Always combine it with your own price action analysis, key support/resistance levels, and risk management rules before making any trading decision.</p></div>
+        </div>
+
+      </div><!-- /help-content -->
+    </div><!-- /help-body -->
+  </div>
+</div>
+
+<!-- CACHE INSPECTOR MODAL -->
+<div class="cache-bg" id="cacheBg" onclick="closeCacheBg(event)">
+  <div class="cache-win">
+    <div class="cache-hdr">
+      <div>
+        <h2>🗄 Disk Cache Inspector</h2>
+        <div class="cache-hdr-sub">Headlines, articles and scan summaries saved to disk for faster re-scans</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px">
+        <span style="font-size:9px;color:var(--c-muted)" id="cacheHdrCount">Loading…</span>
+        <button class="console-close" onclick="closeCache()">✕</button>
+      </div>
+    </div>
+    <div class="cache-body">
+      <div class="cache-nav">
+        <div class="cache-nav-sect">VIEW</div>
+        <div class="cache-nav-item active" onclick="cacheNav(this,'cstats')">📊 Stats &amp; Files</div>
+        <div class="cache-nav-item" onclick="cacheNav(this,'chl')">📰 Headline Scores</div>
+        <div class="cache-nav-item" onclick="cacheNav(this,'csumm')">📋 Scan Summaries</div>
+        <div class="cache-nav-sect">ACTIONS</div>
+        <div class="cache-nav-item danger" onclick="cacheClear('headlines')">🗑 Clear Headlines</div>
+        <div class="cache-nav-item danger" onclick="cacheClear('articles')">🗑 Clear Articles</div>
+        <div class="cache-nav-item danger" onclick="cacheClear('summaries')">🗑 Clear Summaries</div>
+        <div class="cache-nav-item danger-all" onclick="cacheClear('all')">⚠ Clear ALL Cache</div>
+      </div>
+      <div class="cache-content">
+        <div class="cache-section active" id="cache-cstats">
+          <h3>Cache Summary</h3>
+          <div id="cacheStatsContent"><div class="cache-loading">Loading cache stats…</div></div>
+        </div>
+        <div class="cache-section" id="cache-chl">
+          <h3>Headline Scores</h3>
+          <div id="cacheHlContent"><div class="cache-loading">Loading headlines…</div></div>
+        </div>
+        <div class="cache-section" id="cache-csumm">
+          <h3>Scan Summaries</h3>
+          <div id="cacheSummContent"><div class="cache-loading">Loading summaries…</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- HISTORY MODAL -->
+<div class="hist-bg" id="histBg">
+  <div class="hist-win">
+    <div class="hist-hdr">
+      <div>
+        <h2>🕘 Scan History</h2>
+        <div class="hist-sub">Last 20 completed scans — click a scan to compare</div>
+      </div>
+      <div class="hist-hdr-right">
+        <span class="hist-sub" id="histCount">0 scans stored</span>
+        <button class="console-close" onclick="closeHistory()">✕</button>
+      </div>
+    </div>
+    <div class="hist-body">
+      <div class="hist-list" id="histList"><div class="hist-placeholder">No history yet</div></div>
+      <div class="hist-detail" id="histDetail"><div class="hist-placeholder">Select a scan from the list</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- THEME MODAL -->
+<div class="modal-bg" id="themeBg">
+  <div class="modal-win" style="width:560px;max-height:88vh;display:flex;flex-direction:column">
+    <div class="modal-hdr" style="display:flex;align-items:center;justify-content:space-between">
+      <div>
+        <h2 style="color:var(--c-green)">⚙ THEME &amp; CUSTOMISATION</h2>
+        <div class="modal-sub">Changes apply instantly — no restart needed</div>
+      </div>
+      <button class="console-close" onclick="closeTheme()" style="font-size:16px">✕</button>
+    </div>
+    <div class="modal-body" style="overflow-y:auto;flex:1;padding:14px 18px 8px">
+      <div class="th-group-lbl">Accent Colours</div>
+      <div class="th-row"><span class="th-lbl">Accent green (scores)</span>  <div class="th-swatch" id="sw-c-green"></div>  <input class="th-inp" id="ti-c-green"  value="#00ff88" oninput="livePreview('--c-green',this.value,this)"/></div>
+      <div class="th-row"><span class="th-lbl">Accent teal (headers)</span>  <div class="th-swatch" id="sw-c-teal"></div>   <input class="th-inp" id="ti-c-teal"   value="#00c8f0" oninput="livePreview('--c-teal',this.value,this)"/></div>
+      <div class="th-row"><span class="th-lbl">Accent orange (events)</span> <div class="th-swatch" id="sw-c-orange"></div> <input class="th-inp" id="ti-c-orange" value="#ff8c3a" oninput="livePreview('--c-orange',this.value,this)"/></div>
+      <div class="th-row"><span class="th-lbl">Bearish red</span>            <div class="th-swatch" id="sw-c-red"></div>    <input class="th-inp" id="ti-c-red"    value="#ff3358" oninput="livePreview('--c-red',this.value,this)"/></div>
+      <div class="th-row"><span class="th-lbl">Warning yellow</span>         <div class="th-swatch" id="sw-c-yellow"></div> <input class="th-inp" id="ti-c-yellow" value="#f5c842" oninput="livePreview('--c-yellow',this.value,this)"/></div>
+      <div class="th-row"><span class="th-lbl">Info blue</span>              <div class="th-swatch" id="sw-c-blue"></div>   <input class="th-inp" id="ti-c-blue"   value="#4da8ff" oninput="livePreview('--c-blue',this.value,this)"/></div>
+      <div class="th-group-lbl" style="margin-top:14px">Background Colours</div>
+      <div class="th-row"><span class="th-lbl">App background</span>         <div class="th-swatch" id="sw-c-bg"></div>     <input class="th-inp" id="ti-c-bg"     value="#0a0e14" oninput="livePreview('--c-bg',this.value,this)"/></div>
+      <div class="th-row"><span class="th-lbl">Header / bar bg</span>        <div class="th-swatch" id="sw-c-bg2"></div>    <input class="th-inp" id="ti-c-bg2"    value="#0c0e14" oninput="livePreview('--c-bg2',this.value,this)"/></div>
+      <div class="th-row"><span class="th-lbl">Control bg</span>             <div class="th-swatch" id="sw-c-bg3"></div>    <input class="th-inp" id="ti-c-bg3"    value="#10131a" oninput="livePreview('--c-bg3',this.value,this)"/></div>
+      <div class="th-row"><span class="th-lbl">Card surface</span>           <div class="th-swatch" id="sw-c-card"></div>   <input class="th-inp" id="ti-c-card"   value="#0e1118" oninput="livePreview('--c-card',this.value,this)"/></div>
+      <div class="th-row"><span class="th-lbl">Card header surface</span>    <div class="th-swatch" id="sw-c-card2"></div>  <input class="th-inp" id="ti-c-card2"  value="#13161f" oninput="livePreview('--c-card2',this.value,this)"/></div>
+      <div class="th-row"><span class="th-lbl">Border</span>                 <div class="th-swatch" id="sw-c-border"></div> <input class="th-inp" id="ti-c-border" value="#1e2333" oninput="livePreview('--c-border',this.value,this)"/></div>
+      <div class="th-group-lbl" style="margin-top:14px">Text Colours</div>
+      <div class="th-row"><span class="th-lbl">Primary text</span>           <div class="th-swatch" id="sw-c-white"></div>  <input class="th-inp" id="ti-c-white"  value="#e8eeff" oninput="livePreview('--c-white',this.value,this)"/></div>
+      <div class="th-row"><span class="th-lbl">Muted / inactive</span>       <div class="th-swatch" id="sw-c-grey"></div>   <input class="th-inp" id="ti-c-grey"   value="#6a7f96" oninput="livePreview('--c-grey',this.value,this)"/></div>
+      <div class="th-row"><span class="th-lbl">Dim muted</span>              <div class="th-swatch" id="sw-c-muted"></div>  <input class="th-inp" id="ti-c-muted"  value="#2a3d58" oninput="livePreview('--c-muted',this.value,this)"/></div>
+      <div class="th-group-lbl" style="margin-top:14px">Typography</div>
+      <div class="th-row">
+        <span class="th-lbl">UI Font</span>
+        <select class="th-sel" id="ti-c-font" onchange="livePreviewFont(this.value)">
+          <option value="Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif" selected>Default (System)</option>
+          <option value="'Segoe UI',sans-serif">Segoe UI</option>
+          <option value="Calibri,sans-serif">Calibri</option>
+          <option value="Verdana,sans-serif">Verdana</option>
+          <option value="Tahoma,sans-serif">Tahoma</option>
+          <option value="Arial,sans-serif">Arial</option>
+          <option value="'Courier New',monospace">Courier New</option>
+          <option value="Consolas,'Courier New',monospace">Consolas</option>
+        </select>
+      </div>
+      <div class="th-row" style="align-items:center;gap:10px">
+        <span class="th-lbl">Text scale</span>
+        <input type="range" min="0.7" max="1.5" step="0.05" value="1" id="ti-c-scale"
+               style="flex:1;accent-color:var(--c-green)"
+               oninput="livePreviewScale(this.value);document.getElementById('scaleVal').textContent=parseFloat(this.value).toFixed(2)+'×'"/>
+        <span id="scaleVal" style="font-size:10px;color:var(--c-green);min-width:36px;text-align:right">1.00×</span>
+      </div>
+    </div>
+    <div class="modal-acts" style="padding:10px 18px 14px;border-top:1px solid rgba(255,255,255,0.06)">
+      <button class="btn-apply" onclick="applyTheme()">✓ Apply</button>
+      <button class="btn-reana" onclick="resetTheme()">↺ Reset defaults</button>
+      <button class="btn-cancel" onclick="closeTheme()">Cancel</button>
+    </div>
+  </div>
+</div>
+<!-- TOOLTIP -->
+<div class="tooltip" id="tooltip">
+  <div class="tt-hl" id="ttHl"></div>
+  <div class="tt-dir" id="ttDir"></div>
+  <div id="ttRows"></div>
+  <div class="tt-foot">Click to view or override</div>
+</div>
+
+<!-- OVERRIDE MODAL -->
+<div class="modal-bg" id="ovBg">
+  <div class="modal-win">
+    <div class="modal-hdr">
+      <h2>Manual Context Override</h2>
+      <div class="modal-sub">Pre-filled by AI • Review and adjust before applying</div>
+    </div>
+    <div class="modal-body">
+      <div class="modal-hl-box">
+        <div class="modal-hl-lbl">Headline</div>
+        <div class="modal-hl-txt" id="ovHl">—</div>
+        <div class="modal-err" id="ovErr">⚠ <span id="ovErrTxt"></span></div>
+      </div>
+      <div class="modal-field">
+        <label>Direction</label>
+        <div class="btn-grp" id="ovDirG">
+          <button class="tgb" data-v="bullish" onclick="pick(this,'dir')">bullish</button>
+          <button class="tgb" data-v="bearish" onclick="pick(this,'dir')">bearish</button>
+          <button class="tgb" data-v="neutral" onclick="pick(this,'dir')">neutral</button>
+        </div>
+      </div>
+      <div class="modal-field">
+        <label>Confidence</label>
+        <div class="btn-grp" id="ovConfG">
+          <button class="tgb" data-v="high" onclick="pick(this,'conf')">high</button>
+          <button class="tgb" data-v="medium" onclick="pick(this,'conf')">medium</button>
+          <button class="tgb" data-v="low" onclick="pick(this,'conf')">low</button>
+        </div>
+      </div>
+      <div class="modal-field">
+        <label>Reasoning</label>
+        <input class="minput" id="ovReason" placeholder="e.g. 'rate cut phrase found'"/>
+      </div>
+      <div class="modal-field">
+        <label>Negation?</label>
+        <div class="btn-grp" id="ovNegG">
+          <button class="tgb" data-v="false" onclick="pick(this,'neg')">no</button>
+          <button class="tgb" data-v="true" onclick="pick(this,'neg')">yes</button>
+        </div>
+      </div>
+      <div class="modal-field">
+        <label>Negation word</label>
+        <input class="minput" id="ovNegWord" placeholder="e.g. 'not', 'rules out'"/>
+      </div>
+      <div class="modal-field">
+        <label>Regime note</label>
+        <input class="minput" id="ovRegime" placeholder="e.g. 'rate-cut regime'"/>
+      </div>
+      <div class="modal-acts">
+        <button class="btn-reana" id="reanaBtn" onclick="reanalyze()">🦙 Re-analyze with Ollama</button>
+        <button class="btn-apply" onclick="applyOv()">✓ APPLY TO SCORES</button>
+        <button class="btn-cancel" onclick="closeOv()">Cancel</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CHAT MODAL -->
+<div class="chat-bg" id="chatBg">
+  <div class="chat-win">
+    <div class="chat-hdr">
+      <div class="chat-hdr-left">
+        <h2>💬 APEX — Market Analyst</h2>
+        <div class="chat-hdr-sub" id="chatSubLbl">Finance-specialized AI · Trading knowledge only</div>
+      </div>
+      <button class="chat-close" onclick="closeChat()">✕</button>
+    </div>
+    <div class="chat-msgs" id="chatMsgs">
+      <div class="chat-msg assistant">
+        <div class="chat-role">APEX</div>
+        <div class="chat-bubble">I'm APEX — a futures and macro markets specialist. I know NQ, ES, GC, options, technicals, Fed cycles, intermarket relationships, and everything in between.<br><br>Run a scan first for live context. Ask me anything markets-related.</div>
+      </div>
+    </div>
+    <div class="chat-suggestions" id="chatSuggs">
+      <div class="chat-sugg" onclick="chatSuggest(this)">What's the dominant macro theme right now?</div>
+      <div class="chat-sugg" onclick="chatSuggest(this)">Break down the NQ bias and why</div>
+      <div class="chat-sugg" onclick="chatSuggest(this)">How does this CPI print affect futures?</div>
+      <div class="chat-sugg" onclick="chatSuggest(this)">Explain the yield/equity relationship today</div>
+      <div class="chat-sugg" onclick="chatSuggest(this)">What's gold signaling right now?</div>
+      <div class="chat-sugg" onclick="chatSuggest(this)">What are the key levels to watch this week?</div>
+      <div class="chat-sugg" onclick="chatSuggest(this)">How do I read the COT report?</div>
+      <div class="chat-sugg" onclick="chatSuggest(this)">Explain how rate expectations move NQ</div>
+    </div>
+    <div class="chat-footer">
+      <button class="chat-chart-btn" id="chatChartBtn" onclick="chatRequestChart()" title="Generate candlestick chart">📈</button>
+      <textarea class="chat-inp" id="chatInp" rows="1" placeholder="Ask about NQ, ES, gold, headlines, regime..." onkeydown="chatKey(event)" oninput="chatResize(this)"></textarea>
+      <button class="chat-send" id="chatSendBtn" onclick="chatSend()">➤</button>
+    </div>
+  </div>
+</div>
+
+<!-- CONSOLE MODAL -->
+<div class="console-bg" id="conBg">
+  <div class="console-win">
+    <div class="console-hdr">
+      <h2>Ollama Analysis Console</h2>
+      <button class="console-close" onclick="closeCon()">✕</button>
+    </div>
+    <div class="console-out" id="conOut"></div>
+  </div>
+</div>
+
+<script>
+// ── STATE ──────────────────────────────────────────────────────────
+let curWin=6, autoOn=false, autoTimer=null, pollInt=null, conTimer=null;
+let lastTS=null, curData=null, ovTitle='';
+let ovDir='neutral', ovConf='low', ovNeg=false;
+
+// ── UTILS ──────────────────────────────────────────────────────────
+const esc=t=>{const d=document.createElement('div');d.textContent=t;return d.innerHTML};
+
+// ── MARKET STATUS + KILLZONES ──────────────────────────────────────
+// Futures/forex market hours (ET):
+//   OPEN:   Sun 6:00 PM → Fri 5:00 PM (continuous)
+//   CLOSED: Fri 5:01 PM → Sun 5:59 PM
+// Killzones (ET — user-confirmed timings):
+//   Asia    7:00 PM – 10:00 PM   (blue)
+//   London  2:00 AM –  5:00 AM   (red)
+//   NY AM   9:30 AM – 12:00 PM   (green)   ← primary window
+//   NY PM   1:00 PM –  4:00 PM   (orange)
+function updateMarketStatus(){
+  const now = new Date();
+  const et  = new Date(now.toLocaleString('en-US',{timeZone:'America/New_York'}));
+  const h   = et.getHours();
+  const m   = et.getMinutes();
+  const s   = et.getSeconds();
+  const day = et.getDay();  // 0=Sun…6=Sat
+  const mins = h * 60 + m;  // minutes since midnight ET
+
+  const pill   = document.getElementById('mktPill');
+  const lbl    = document.getElementById('mktLabel');
+  const kzEl   = document.getElementById('mktKz');
+  const timeEl = document.getElementById('mktTime');
+  if(!pill) return;
+
+  // Format ET time
+  const hh = h % 12 || 12;
+  const mm  = String(m).padStart(2,'0');
+  const ss  = String(s).padStart(2,'0');
+  const ap  = h < 12 ? 'AM' : 'PM';
+  timeEl.textContent = `${hh}:${mm}:${ss} ${ap} ET`;
+
+  // Market closed: Fri 5:01 PM → Sun 6:00 PM
+  const isClosed = (day === 5 && mins >= 17*60+1) ||
+                   (day === 6) ||
+                   (day === 0 && mins < 18*60);
+  if(isClosed){
+    pill.className = 'mkt-pill kz-closed';
+    lbl.textContent = 'CLOSED'; kzEl.textContent = '';
+    return;
+  }
+
+  // Killzone detection
+  let kzClass = 'kz-open', kzName = 'OPEN', sessName = 'OPEN';
+
+  // Asia: 7:00 PM – 10:00 PM  (1140–1320 mins)
+  if(mins >= 19*60 && mins < 22*60){
+    kzClass='kz-asia'; kzName='Asia'; sessName='ASIA';
+  }
+  // London: 2:00 AM – 5:00 AM  (120–300 mins)
+  else if(mins >= 2*60 && mins < 5*60){
+    kzClass='kz-london'; kzName='London'; sessName='LONDON';
+  }
+  // NY AM: 9:30 AM – 12:00 PM  (570–720 mins)
+  else if(mins >= 9*60+30 && mins < 12*60){
+    kzClass='kz-nyam'; kzName='NY AM'; sessName='NY AM';
+  }
+  // NY PM: 1:00 PM – 4:00 PM  (780–960 mins)
+  else if(mins >= 13*60 && mins < 16*60){
+    kzClass='kz-nypm'; kzName='NY PM'; sessName='NY PM';
+  }
+
+  pill.className = 'mkt-pill ' + kzClass;
+  lbl.textContent  = sessName;
+  kzEl.textContent = (kzClass !== 'kz-open') ? '' : '';
+}
+updateMarketStatus();
+setInterval(updateMarketStatus, 1000);
+const sign=n=>n>0?'+'+n:String(n);
+const signF=(n,dp=2)=>{const f=parseFloat(n).toFixed(dp);return n>=0?'+'+f:f};
+const scCls=n=>n>0?'bull':n<0?'bear':'neut';
+const dirLbl=n=>n>0?'BULLISH':n<0?'BEARISH':'NEUTRAL';
+const confCol=c=>({high:'#00c853',medium:'#ffab00',low:'#777',unconfirmed:'#444'})[c]||'#444';
+const dotFor=n=>n>0?'<span style="color:#00c853">●</span>':n<0?'<span style="color:#ff1744">●</span>':'<span style="color:#444">●</span>';
+
+// ── HEADER ─────────────────────────────────────────────────────────
+function setWin(h,btn){
+  curWin=h;
+  document.querySelectorAll('.tbtn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function setScan(on){
+  const b=document.getElementById('statusBadge'),t=document.getElementById('statusTxt');
+  on?(b.classList.add('scanning'),t.textContent='🔄 Scanning...')
+    :(b.classList.remove('scanning'),t.textContent='✓ Ready');
+}
+
+async function toggleAuto(){
+  autoOn=!autoOn;
+  const b=document.getElementById('autoBtn');
+  await fetch('/api/auto-scan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({enabled:autoOn})});
+  if(autoOn){b.classList.add('active');b.textContent='🔄 ON';schedAuto();}
+  else{b.classList.remove('active');b.textContent='🔄 OFF';if(autoTimer){clearTimeout(autoTimer);autoTimer=null;}}
+}
+
+function schedAuto(){
+  if(!autoOn)return;
+  if(autoTimer)clearTimeout(autoTimer);
+  autoTimer=setTimeout(async()=>{
+    autoTimer=null;
+    if(!autoOn||document.getElementById('statusBadge').classList.contains('scanning'))return;
+    const btn=document.getElementById('runBtn');btn.disabled=true;setScan(true);
+    try{
+      const r=await fetch('/api/analysis',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({hours:curWin,check_new_only:true})});
+      const d=await r.json();if(d.data)render(d.data);
+      startPoll(btn);
+    }catch(e){btn.disabled=false;setScan(false);}
+    startCon();
+  },30000);
+}
+
+// ── SCAN ───────────────────────────────────────────────────────────
+async function runScan(){
+  const btn=document.getElementById('runBtn');btn.disabled=true;
+  if(autoTimer){clearTimeout(autoTimer);autoTimer=null;}
+  try{
+    const r=await fetch('/api/analysis',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({hours:curWin,check_new_only:false})});
+    const d=await r.json();
+    if(d.data)render(d.data);
+    if(d.status==='ready'){btn.disabled=false;setScan(false);schedAuto();}
+    else{setScan(true);startPoll(btn);}
+  }catch(e){btn.disabled=false;setScan(false);}
+  startCon();
+}
+
+function startPoll(btn){
+  if(pollInt)clearInterval(pollInt);
+  pollInt=setInterval(async()=>{
+    try{
+      const r=await fetch('/api/analysis/status');
+      const d=await r.json();
+      if(d.data)render(d.data);
+      if(!d.in_progress){clearInterval(pollInt);pollInt=null;setScan(false);btn.disabled=false;schedAuto();}
+    }catch(e){}
+  },1500);
+}
+
+// ── RENDER ─────────────────────────────────────────────────────────
+function render(d){
+  if(!d||!d.timestamp)return;
+  // Use a composite fingerprint: timestamp + scores + headline count
+  // Auto-scans bump timestamp in backend, but this guards any edge cases too
+  const fp=d.timestamp+'|'+d.nq_score+'|'+d.es_score+'|'+d.gold_score+'|'+(d.headlines||[]).length+'|'+((d.ollama&&d.ollama.scores)||[]).length;
+  if(fp===lastTS)return;
+  lastTS=fp;curData=d;
+  const ts=new Date(d.timestamp).toLocaleString();
+  document.getElementById('fstatus').textContent=`Scan complete — ${d.hours||'?'}h window  •  ${ts}`;
+  renderBias(d);renderWhy(d);renderEv(d);renderTicker(d);
+}
+
+// ── BIAS PANEL ─────────────────────────────────────────────────────
+function renderBias(d){
+  let h='';
+
+  // MARKET NARRATIVE — plain-English paragraph from Ollama post-scan
+  const narr=(d.ollama&&d.ollama.ai_summary)||'';
+  const avgScore=(parseFloat(d.nq_score||0)+parseFloat(d.es_score||0))/2;
+  const narrCls=avgScore>0.3?'bull':avgScore<-0.3?'bear':'';
+  h+='<div class="narr-box '+narrCls+'">';
+  h+='<div class="narr-hdr"><div class="narr-dot"></div><span class="narr-lbl">Market Narrative</span></div>';
+  if(narr){
+    h+='<div class="narr-txt">'+esc(narr)+'</div>';
+  }else{
+    h+='<div class="narr-txt" style="color:#444;font-style:normal">Run a scan to generate a market narrative.</div>';
+  }
+  h+='</div>';
+
+  // SCORES — with decimal display and prev-scan delta
+  h+=so('📊','SCORES','scores','#4da8ff');
+  h+='<div class="score-cards">';
+  const prev=d.prev_scores||{};
+  h+=sc('NQ','Nasdaq Futures',d.nq_score,d.nq_dir,d.nq_conf,prev.nq);
+  h+=sc('ES','S&P 500 Futures',d.es_score,d.es_dir,d.es_conf,prev.es);
+  h+=sc('GC','Gold Futures',d.gold_score,d.gc_dir,d.gc_conf,prev.gc);
+  h+='</div></div>';
+
+  // TIER 1
+  h+=so('🔴','TIER 1 — MACRO','t1','#ff4060');
+  h+=t1r(d.cpi);h+=t1r(d.pce);h+=t1r(d.fomc);
+  h+='</div>';
+
+  // RATE EXPECTATIONS
+  h+=so('📉','RATE EXPECTATIONS','rates','#4da8ff');
+  h+='<div class="kv"><span class="k">Cuts:</span><span class="v v-blue">'+esc(d.rate_direction)+'</span></div>';
+  h+='<div class="kv"><span class="k" style="font-size:9px;color:#555">'+esc(d.rate_reason)+'</span></div>';
+  h+='</div>';
+
+  // MACRO REGIME
+  const rc={RATE_CUT:'#00c853',HAWKISH:'#ff1744',NEUTRAL:'#ffab00'}[d.regime]||'#ffab00';
+  h+=so('⚖️','MACRO REGIME','regime','#ffab00');
+  h+='<div style="padding:6px 14px 1px;font-size:15px;font-weight:700;color:'+rc+'">'+esc(d.regime)+'</div>';
+  h+='<div style="padding:0 14px 7px;font-size:9px;color:#444">'+esc(d.regime_note)+'</div>';
+  h+='</div>';
+
+  // RISK SENTIMENT
+  h+=so('🌍','RISK SENTIMENT','risk','#ffab00');
+  if(d.risk_found){
+    const ro=d.risk_on;
+    h+='<div style="padding:6px 14px 2px;font-size:12px;font-weight:700;color:'+(ro?'#00c853':'#ff1744')+'">'+(ro?'● RISK ON':'● RISK OFF')+'</div>';
+    h+='<div style="padding:0 14px 3px;font-size:9px;color:#444">Volatility: '+esc(d.volatility)+'</div>';
+    h+='<div style="padding:0 14px 7px;font-size:9px;color:'+(d.risk_confirms?'#00c853':'#ffab00')+'">'+(d.risk_confirms?'✓ Confirms bias':'⚠ Diverges from bias')+'</div>';
+  }else{
+    h+='<div style="padding:6px 14px 8px;font-size:10px;color:#333">No risk signal detected</div>';
+  }
+  h+='</div>';
+
+  document.getElementById('biasPanel').innerHTML=h;
+}
+
+function sc(ticker,sub,score,dir,conf,prevScore){
+  const n=parseFloat(score),cls=scCls(n);
+  const pct=Math.min(100,Math.round(Math.abs(n)/6*100));
+  const scoreStr=(n>=0?'+':'')+n.toFixed(1);
+  // Delta vs previous scan
+  let deltaHtml='';
+  if(prevScore!=null && prevScore!=undefined){
+    const prev=parseFloat(prevScore);
+    const delta=n-prev;
+    if(Math.abs(delta)>=0.05){
+      const dcls=delta>0?'#00c853':'#ff1744';
+      const darr=delta>0?'▲':'▼';
+      deltaHtml=`<span style="font-size:8px;color:${dcls};margin-left:4px">${darr}${Math.abs(delta).toFixed(1)}</span>`;
+    }
+  }
+  let h='<div class="score-card '+cls+'">';
+  h+='<div class="sc-top">';
+  h+='<div class="sc-ticker">'+ticker+'</div>';
+  h+='<div class="sc-mid">';
+  h+='<div class="sc-dir '+cls+'">'+(dir||dirLbl(n))+'</div>';
+  h+='<div class="sc-sub">'+sub+(conf?' ('+conf+')':'')+'</div>';
+  h+='</div>';
+  h+='<div class="sc-score '+cls+'">'+scoreStr+deltaHtml+'</div>';
+  h+='</div>';
+  h+='<div class="sc-bar-wrap">';
+  h+='<div class="sc-bar-track"><div class="sc-bar-fill '+cls+'" style="width:'+pct+'%"></div></div>';
+  h+='<div class="sc-pct '+cls+'">'+pct+'%</div>';
+  h+='</div>';
+  h+='</div>';
+  return h;
+}
+
+function t1r(item){
+  if(!item)return'';
+  const found=item.found;
+  const tc={Bullish:'#00c853',Dovish:'#00c853',Bearish:'#ff1744',Hawkish:'#ff1744'}[item.tone]||'#555';
+  let h=`<div class="t1-item"><div class="t1-hdr">`;
+  h+=found?'<span style="color:#00c853">●</span>':'<span style="color:#333">●</span>';
+  h+=`<span style="color:${found?'#ddd':'#333'}">${esc(item.name)}</span>`;
+  if(found&&item.confidence)h+=`<span style="font-size:8px;color:${confCol(item.confidence)};margin-left:2px">[${item.confidence}]</span>`;
+  h+='</div>';
+  if(found){
+    h+=`<div class="t1-sub" style="color:${tc}">${esc(item.tone)}</div>`;
+    if(item.note)h+=`<div class="t1-sub">${esc(item.note)}</div>`;
+    if(item.trigger_headline)h+=`<div class="t1-sub" style="color:#2a2a2a;font-style:italic">${esc(item.trigger_headline.substring(0,80))}${item.trigger_headline.length>80?'…':''}</div>`;
+    h+=`<div class="t1-sub">EQ ${sign(item.eq_score)} | GC ${sign(item.gold_score)}</div>`;
+  }else{
+    h+=`<div class="t1-sub">Not found in feeds</div>`;
+  }
+  return h+'</div>';
+}
+
+// so = section open; returns opening html
+function so(emoji,title,id,color){
+  return `<div class="section"><div class="sec-hdr" onclick="togSec('${id}')"><div class="sec-hdr-left"><span>${emoji}</span><span style="color:${color}">${title}</span></div><span class="sec-chev" id="ch-${id}">▼</span></div><div class="sec-body" id="sb-${id}">`;
+}
+function togSec(id){
+  const b=document.getElementById('sb-'+id),c=document.getElementById('ch-'+id);
+  if(!b)return;const h=b.style.display==='none';b.style.display=h?'':'none';c.textContent=h?'▼':'▶';
+}
+
+// ── WHY PANEL ──────────────────────────────────────────────────────
+function renderWhy(d){
+  let h='';
+
+  // YIELD & DXY
+  h+=so('📐','YIELD & DXY — Confirmation Layers','yld','#4da8ff');
+  const yl=d.yield_layer;
+  if(yl&&yl.found){
+    const divt=yl.diverges?'<span class="div-tag">⚠ diverges</span>':'<span class="conf-tag">✓ confirms</span>';
+    h+=`<div class="layer-row"><span class="layer-lbl">10yr Yield ${esc(yl.direction)}</span><span class="layer-tag">kw: ${esc(yl.keyword)}</span><span class="layer-eff">EQ${sign(yl.eq_effect)} Gold${sign(yl.gold_effect)}</span>${divt}</div>`;
+  }else{
+    h+=`<div class="layer-row" style="color:#333">10yr Yield — No signal</div>`;
+  }
+  const dl=d.dxy_layer;
+  if(dl&&dl.found){
+    h+=`<div class="layer-row"><span class="layer-lbl">DXY ${esc(dl.direction)}</span><span class="layer-tag">kw: ${esc(dl.keyword)}</span><span class="layer-eff">EQ${sign(dl.eq_effect)} Gold${sign(dl.gold_effect)}</span></div>`;
+  }else{
+    h+=`<div class="layer-row" style="color:#333">DXY — No signal</div>`;
+  }
+  h+='</div>';
+
+  // SECONDARY DATA
+  h+=so('🟡','SECONDARY DATA','sec2','#ffab00');
+  const f2=(d.secondary||[]).filter(s=>s.found);
+  if(!f2.length){h+=`<div style="padding:6px 14px;font-size:10px;color:#333">No secondary signals</div>`;}
+  else f2.forEach(s=>{
+    const tc=s.eq_score>0?'#00c853':s.eq_score<0?'#ff1744':'#444';
+    const sup=d.tier1_active?' <span style="font-size:8px;color:#444">(suppressed)</span>':'';
+    h+=`<div class="layer-row" style="opacity:${d.tier1_active?0.4:1}"><span style="color:${tc}">●</span><span style="font-weight:700;color:#bbb">${esc(s.name)}</span><span style="color:${tc}">${esc(s.tone)}</span>${sup}<span style="margin-left:auto;font-size:9px;color:#444">EQ${sign(s.eq_score)} GC${sign(s.gold_score)}</span></div>`;
+  });
+  h+='</div>';
+
+  // OLLAMA AI ANALYSIS
+  h+=so('🦙','OLLAMA AI ANALYSIS','ai','#9933ff');
+  const o=d.ollama;
+  if(o&&(o.enabled||o.scored_count>0)){
+    const eqc=o.ai_eq_score>=0?'#00c853':'#ff1744';
+    const gcc=o.ai_gold_score>=0?'#00c853':'#ff1744';
+    h+=`<div class="ollama-hdr"><div class="ollama-avgs">
+      <span style="font-size:10px;color:#555">EQ avg:</span>
+      <span class="oa" style="color:${eqc}">${signF(o.ai_eq_score)}</span>
+      <span style="font-size:10px;color:#555;margin-left:6px">GC avg:</span>
+      <span class="oa" style="color:${gcc}">${signF(o.ai_gold_score)}</span>
+      <span class="oa-cnt">${o.scored_count} scored | ${o.unable_count} unable ⚠ | ${o.rss_count} via RSS body</span>
+    </div>`;
+    if(o.ai_summary)h+=`<div class="ollama-txt">${esc(o.ai_summary)}</div>`;
+    h+='</div>';
+    if(o.scores&&o.scores.length){
+      o.scores.forEach(s=>{
+        const eqCl=s.eq_score>0?'pos':s.eq_score<0?'neg':'zero';
+        const gcCl=s.gold_score>0?'pos':s.gold_score<0?'neg':'zero';
+        const srcRss=s.article_src==='rss_body'?'<span class="ols-rss">RSS</span>':'';
+        const safeHl=esc(s.headline).replace(/'/g,'&#39;');
+        if(s.unable_to_analyze){
+          h+=`<div class="ols-row" onmouseenter="showTT(event,${JSON.stringify(s).replace(/"/g,'&quot;')})" onmouseleave="hideTT()" onclick="openOv('${safeHl}')">
+            <div class="ols-badges"><span class="ols-eq zero">EQ—</span><span class="ols-gc zero">GC—</span></div>
+            <div class="ols-conf cu">UNBL</div>
+            <div class="ols-hl ols-unable">${esc(s.headline.substring(0,70))}${s.headline.length>70?'…':''}</div>
+            ${srcRss}<span class="ols-icon" style="color:#ff6b35">⚠</span></div>`;
+        }else{
+          const ccl={high:'ch',medium:'cm',low:'cl',unconfirmed:'cu'}[s.confidence]||'cu';
+          h+=`<div class="ols-row" onmouseenter="showTT(event,${JSON.stringify(s).replace(/"/g,'&quot;')})" onmouseleave="hideTT()" onclick="openOv('${safeHl}')">
+            <div class="ols-badges"><span class="ols-eq ${eqCl}">EQ${signF(s.eq_score,1)}</span><span class="ols-gc ${gcCl}">GC${signF(s.gold_score,1)}</span></div>
+            <div class="ols-conf ${ccl}">${s.confidence.substring(0,3).toUpperCase()}</div>
+            <div class="ols-hl">${esc(s.headline.substring(0,70))}${s.headline.length>70?'…':''}</div>
+            ${srcRss}<span class="ols-icon" style="color:#9933ff">🦙</span></div>`;
+        }
+      });
+    }
+  }else if(o&&o.error){
+    h+=`<div style="padding:8px 14px;font-size:10px;color:#444">⚫ Disabled: ${esc(o.error.substring(0,120))}</div>`;
+  }else{
+    h+=`<div style="padding:8px 14px;font-size:10px;color:#333">No AI analysis</div>`;
+  }
+  h+='</div>';
+
+  // WHY — FULL CHECKLIST
+  h+=so('📋','WHY — FULL CHECKLIST','chk','#555');
+  [['CPI / Core CPI',d.cpi],['PCE / Core PCE',d.pce],['FOMC / Powell / Fed',d.fomc]].forEach(([lbl,item])=>{
+    const f=item&&item.found;
+    h+=`<div class="chk-item ${f?'chk-found':''}"><span class="${f?'co':'cx'}">${f?'✓':'✗'}</span><span>${esc(lbl)}</span></div>`;
+  });
+  h+='</div>';
+
+  // SCORE MATH
+  h+=so('📐','SCORE MATH','math','#444');
+  const nq=d.nq_score,es=d.es_score,gc=d.gold_score;
+  h+=`<div class="sm-block">
+    <div class="sm-line"><span class="sm-lbl">NQ:</span><span class="sm-val ${scCls(nq)}" style="color:${nq>0?'#00c853':nq<0?'#ff1744':'#ffab00'}">${sign(nq)}</span><span class="sm-arrow">→</span><span class="sm-dir ${scCls(nq)}">${d.nq_dir||dirLbl(nq)} (${d.nq_conf||''})</span></div>
+    <div class="sm-line"><span class="sm-lbl">ES:</span><span class="sm-val" style="color:${es>0?'#00c853':es<0?'#ff1744':'#ffab00'}">${sign(es)}</span><span class="sm-arrow">→</span><span class="sm-dir ${scCls(es)}">${d.es_dir||dirLbl(es)} (${d.es_conf||''})</span></div>
+    <div class="sm-line"><span class="sm-lbl">GC:</span><span class="sm-val" style="color:${gc>0?'#00c853':gc<0?'#ff1744':'#ffab00'}">${sign(gc)}</span><span class="sm-arrow">→</span><span class="sm-dir ${scCls(gc)}">${d.gc_dir||dirLbl(gc)} (${d.gc_conf||''})</span></div>
+    <div class="sm-note">NQ Tier 1: ×3 (×2×1.5) | ES Tier 1: ×2 | GC Tier 1: ×2</div>
+  </div>`;
+  h+='</div>';
+
+  document.getElementById('whyPanel').innerHTML=h;
+}
+
+// ── EVENTS PANEL ───────────────────────────────────────────────────
+let evFilt='';
+function renderEv(d){
+  let h='';
+  const cnt=(d.headlines||[]).length;
+  h+=`<div class="ev-search"><span style="color:#333;font-size:11px">🔍</span>
+    <input type="text" placeholder="Filter headlines…" value="${esc(evFilt)}" oninput="filtHL(this.value)"/>
+    <span class="hcnt">${cnt} headline${cnt!==1?'s':''}</span></div>`;
+  if(d.cal_events&&d.cal_events.length){
+    h+=`<div style="padding:4px 10px 2px;font-size:9px;color:#444;border-bottom:1px solid rgba(255,255,255,0.04)">📅 CALENDAR</div>`;
+    d.cal_events.forEach(e=>{
+      h+=`<div class="cal-item"><div class="cal-name">${esc(e.event||'')}</div><div class="cal-vals">A: ${esc(e.actual||'—')} | F: ${esc(e.forecast||'—')}</div></div>`;
+    });
+  }
+  h+=`<div style="padding:4px 10px 2px;font-size:9px;color:#444;border-bottom:1px solid rgba(255,255,255,0.04)">📰 HEADLINES</div>`;
+  h+=`<div id="hlList">${buildHL(d.headlines||[],evFilt)}</div>`;
+  document.getElementById('evPanel').innerHTML=h;
+}
+
+function buildHL(headlines,filt){
+  const f=(filt||'').toLowerCase();
+  // Sort newest-first — enforce on client side too
+  const sorted=[...headlines].sort((a,b)=>{
+    const ta=a.published?new Date(a.published).getTime():0;
+    const tb=b.published?new Date(b.published).getTime():0;
+    return tb-ta;
+  });
+  const fl=f?sorted.filter(h=>(h.title||'').toLowerCase().includes(f)||(h.source||'').toLowerCase().includes(f)):sorted;
+  if(!fl.length)return'<div class="placeholder">No matching headlines</div>';
+  const aiMap={};
+  if(curData&&curData.ollama&&curData.ollama.scores)
+    curData.ollama.scores.forEach(s=>aiMap[s.headline]=s);
+  const now=Date.now();
+  return fl.map(h=>{
+    const ai=aiMap[h.title];
+    let icons='';
+    if(ai){
+      const safeHL=esc(h.title).replace(/'/g,'&#39;');
+      const ttData=JSON.stringify(ai).replace(/"/g,'&quot;');
+      if(ai.unable_to_analyze){
+        icons=`<span class="hi warn" onmouseenter="showTT(event,${ttData})" onmouseleave="hideTT()" onclick="openOv('${safeHL}')" title="${esc(ai.unable_reason)}">⚠</span>`;
+      }else{
+        icons=`<span class="hi ai-ic" onmouseenter="showTT(event,${ttData})" onmouseleave="hideTT()" onclick="openOv('${safeHL}')" title="AI: EQ${signF(ai.eq_score,1)}">🦙</span>`;
+      }
+    }
+    // Relative time + NEW badge
+    let timeTag='';
+    if(h.published){
+      const age=now-new Date(h.published).getTime();
+      const mins=Math.floor(age/60000);
+      const hrs=Math.floor(mins/60);
+      const timeStr=hrs>0?`${hrs}h ago`:`${mins}m ago`;
+      const isNew=mins<10;
+      timeTag=`<span style="font-size:9px;margin-left:4px">${isNew?'<span style="color:#00ff88;font-weight:700;margin-right:2px">NEW</span>':''}<span style="color:#555">${timeStr}</span></span>`;
+    }
+    const linkTag=h.link?`<a href="${esc(h.link)}" target="_blank" style="color:#888;text-decoration:none">${esc(h.title)}</a>`:esc(h.title);
+    return `<div class="hl-item"><div class="hl-src">${esc(h.source||'')}${timeTag}</div><div class="hl-title">${linkTag}</div><div class="hl-icons">${icons}<a href="${esc(h.link||'#')}" target="_blank" class="hi" title="Open">🔗</a></div></div>`;
+  }).join('');
+}
+
+
+// ── TICKER ─────────────────────────────────────────────────────────
+function renderTicker(d){
+  const inner = document.getElementById('tickerInner');
+  if(!inner) return;
+  const headlines = (d.headlines || []).slice(0,40);
+  if(!headlines.length) return;
+  // Build items (doubled for seamless loop)
+  let items = headlines.map(h=>{
+    const src = (h.source||'').substring(0,18);
+    const title = (h.title||'').substring(0,80);
+    const safeS = src.replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    const safeT = title.replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    return '<span class="ticker-item"><span class="ticker-src">'+safeS+'</span><span class="ticker-dot">◆</span><span class="ticker-hl">'+safeT+'</span></span>';
+  }).join('');
+  // Double for seamless loop
+  inner.innerHTML = items + items;
+  // Adjust speed based on content length
+  const totalLen = headlines.reduce((a,h)=>(a+(h.title||'').length),0);
+  const dur = Math.max(40, Math.min(120, totalLen * 0.18));
+  inner.style.animationDuration = dur + 's';
+}
+
+function filtHL(v){evFilt=v;if(!curData)return;const el=document.getElementById('hlList');if(el)el.innerHTML=buildHL(curData.headlines||[],v);}
+
+// ── TOOLTIP ────────────────────────────────────────────────────────
+function showTT(evt,score){
+  if(typeof score==='string')score=JSON.parse(score);
+  const tt=document.getElementById('tooltip');tt.classList.add('show');
+  document.getElementById('ttHl').textContent=score.headline||'';
+  const dc=score.unable_to_analyze?'#ff6b35':score.eq_score>0?'#00c853':score.eq_score<0?'#ff1744':'#888';
+  const dl=score.unable_to_analyze?'UNABLE TO ANALYZE':(score.eq_direction||'neutral').toUpperCase();
+  const dd=document.getElementById('ttDir');dd.textContent=dl;dd.style.color=dc;
+  let rows='';
+  if(score.unable_to_analyze){
+    rows+=`<div class="tt-row"><span class="tt-k">Reason</span><span class="tt-v">${esc(score.unable_reason||'')}</span></div>`;
+  }else{
+    rows+=`<div class="tt-row"><span class="tt-k">Confidence</span><span class="tt-v" style="color:${confCol(score.confidence)}">${score.confidence}</span></div>`;
+    rows+=`<div class="tt-row"><span class="tt-k">EQ / GC</span><span class="tt-v">${signF(score.eq_score)} / ${signF(score.gold_score)}</span></div>`;
+    if(score.reasoning)rows+=`<div class="tt-row"><span class="tt-k">Reasoning</span><span class="tt-v">${esc(score.reasoning)}</span></div>`;
+    if(score.negated)rows+=`<div class="tt-row"><span class="tt-k">Negated</span><span class="tt-v" style="color:#ffab00">Yes — "${esc(score.neg_word)}"</span></div>`;
+    rows+=`<div class="tt-row"><span class="tt-k">Source</span><span class="tt-v">${esc(score.article_src||'headline_only')}</span></div>`;
+  }
+  document.getElementById('ttRows').innerHTML=rows;
+  const x=evt.clientX,y=evt.clientY,tw=290,th=200;
+  tt.style.left=(x+tw>window.innerWidth?x-tw-10:x+12)+'px';
+  tt.style.top=(y+th>window.innerHeight?y-th:y+12)+'px';
+}
+function hideTT(){document.getElementById('tooltip').classList.remove('show');}
+
+// ── OVERRIDE MODAL ─────────────────────────────────────────────────
+function openOv(title){
+  hideTT();
+  ovTitle=title;
+  document.getElementById('ovHl').textContent=title;
+  document.getElementById('ovErr').style.display='none';
+  document.getElementById('ovReason').value='';
+  document.getElementById('ovNegWord').value='';
+  document.getElementById('ovRegime').value='none';
+  setDir('neutral');setConf('low');setNeg('false');
+
+  if(curData&&curData.ollama&&curData.ollama.scores){
+    const s=curData.ollama.scores.find(x=>x.headline===title);
+    if(s){
+      setDir(s.eq_direction||'neutral');
+      setConf(s.confidence==='unconfirmed'?'low':s.confidence);
+      setNeg(s.negated?'true':'false');
+      document.getElementById('ovReason').value=s.reasoning||'';
+      document.getElementById('ovNegWord').value=s.neg_word||'';
+      document.getElementById('ovRegime').value=s.regime_note||'none';
+      if(s.unable_to_analyze){
+        const err=document.getElementById('ovErr');err.style.display='flex';
+        document.getElementById('ovErrTxt').textContent=s.unable_reason||'Too vague to determine any direction';
+      }
+    }
+  }
+  document.getElementById('ovBg').classList.add('open');
+}
+function closeOv(){document.getElementById('ovBg').classList.remove('open');}
+
+function pick(btn,type){
+  const v=btn.dataset.v;
+  if(type==='dir')setDir(v);
+  else if(type==='conf')setConf(v);
+  else setNeg(v);
+}
+function setDir(v){
+  ovDir=v;
+  const cls={bullish:'s-bull',bearish:'s-bear',neutral:'s-neut'};
+  document.querySelectorAll('#ovDirG .tgb').forEach(b=>{b.className='tgb'+(b.dataset.v===v?' '+cls[v]:'');});
+}
+function setConf(v){
+  ovConf=v;
+  const cls={high:'s-high',medium:'s-med',low:'s-low'};
+  document.querySelectorAll('#ovConfG .tgb').forEach(b=>{b.className='tgb'+(b.dataset.v===v?' '+cls[v]:'');});
+}
+function setNeg(v){
+  ovNeg=v==='true';
+  document.querySelectorAll('#ovNegG .tgb').forEach(b=>{b.className='tgb'+(b.dataset.v===v?' s-yn':'');});
+}
+
+async function applyOv(){
+  if(!ovTitle)return;
+  const payload={title:ovTitle,direction:ovDir,confidence:ovConf,reasoning:document.getElementById('ovReason').value,negated:ovNeg,neg_word:document.getElementById('ovNegWord').value,regime_note:document.getElementById('ovRegime').value||'none'};
+  try{
+    const r=await fetch('/api/override/apply',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    const d=await r.json();
+    if(d.data){curData=d.data;lastTS=null;render(d.data);}
+    closeOv();
+  }catch(e){alert('Error: '+e.message);}
+}
+
+async function reanalyze(){
+  const btn=document.getElementById('reanaBtn');
+  btn.textContent='🦙 Re-analyzing…';btn.disabled=true;
+  try{
+    const r=await fetch('/api/override/reanalyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title:ovTitle})});
+    const d=await r.json();
+    if(d.score){
+      const s=d.score;
+      setDir(s.eq_direction||'neutral');
+      setConf(s.confidence==='unconfirmed'?'low':s.confidence);
+      setNeg(s.negated?'true':'false');
+      document.getElementById('ovReason').value=s.reasoning||'';
+      document.getElementById('ovNegWord').value=s.neg_word||'';
+      document.getElementById('ovRegime').value=s.regime_note||'none';
+      if(!s.unable_to_analyze)document.getElementById('ovErr').style.display='none';
+    }else if(d.error)alert('Re-analysis failed: '+d.error);
+  }catch(e){alert('Error: '+e.message);}
+  btn.textContent='🦙 Re-analyze with Ollama';btn.disabled=false;
+}
+
+// ── CONSOLE ────────────────────────────────────────────────────────
+function startCon(){if(conTimer)clearInterval(conTimer);conTimer=setInterval(updCon,800);}
+async function updCon(){
+  try{const r=await fetch('/api/console');const d=await r.json();const el=document.getElementById('conOut');if(el){el.innerHTML=d.logs.map(l=>`<div class="cline">${esc(l)}</div>`).join('');el.scrollTop=el.scrollHeight;}}catch(e){}
+}
+function openConsole(){document.getElementById('conBg').classList.add('open');updCon();}
+function closeCon(){document.getElementById('conBg').classList.remove('open');}
+
+// ── THEME MODAL ────────────────────────────────────────────────────
+const TH_DEFAULTS = {
+  '--c-green':'#00ff88','--c-teal':'#00c8f0','--c-orange':'#ff8c3a',
+  '--c-red':'#ff3358','--c-yellow':'#f5c842','--c-blue':'#4da8ff',
+  '--c-bg':'#0a0e14','--c-bg2':'#0c0e14','--c-bg3':'#10131a',
+  '--c-card':'#0e1118','--c-card2':'#13161f','--c-border':'#1e2333',
+  '--c-white':'#e8eeff','--c-grey':'#6a7f96','--c-muted':'#2a3d58',
+};
+const TH_IDS = {
+  '--c-green':'ti-c-green','--c-teal':'ti-c-teal','--c-orange':'ti-c-orange',
+  '--c-red':'ti-c-red','--c-yellow':'ti-c-yellow','--c-blue':'ti-c-blue',
+  '--c-bg':'ti-c-bg','--c-bg2':'ti-c-bg2','--c-bg3':'ti-c-bg3',
+  '--c-card':'ti-c-card','--c-card2':'ti-c-card2','--c-border':'ti-c-border',
+  '--c-white':'ti-c-white','--c-grey':'ti-c-grey','--c-muted':'ti-c-muted',
+};
+(function(){
+  try{
+    const saved=localStorage.getItem('fnbs_theme');
+    if(saved){
+      const t=JSON.parse(saved);
+      Object.entries(t).forEach(([k,v])=>document.documentElement.style.setProperty(k,v));
+      if(t['--c-font'])document.body.style.fontFamily=t['--c-font'];
+      if(t['--c-scale']) document.documentElement.style.setProperty('--c-scale', t['--c-scale']);
+    }
+  }catch(e){}
+})();
+function _validHex(v){return /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(v.trim());}
+function livePreview(varName,val,inp){
+  const v=val.trim();
+  if(_validHex(v)){
+    document.documentElement.style.setProperty(varName,v);
+    const sw=document.getElementById(varName.replace('--','sw-'));
+    if(sw)sw.style.background=v;
+    if(inp)inp.classList.remove('invalid');
+  }else{if(inp)inp.classList.add('invalid');}
+}
+function livePreviewFont(val){document.documentElement.style.setProperty('--c-font',val);document.body.style.fontFamily=val;}
+function livePreviewScale(val){document.documentElement.style.setProperty('--c-scale',val);}
+function openTheme(){
+  const root=getComputedStyle(document.documentElement);
+  Object.entries(TH_IDS).forEach(([v,id])=>{
+    const inp=document.getElementById(id);if(!inp)return;
+    const cur=(document.documentElement.style.getPropertyValue(v)||root.getPropertyValue(v)||TH_DEFAULTS[v]).trim();
+    inp.value=cur;inp.classList.remove('invalid');
+    const sw=document.getElementById(v.replace('--','sw-'));if(sw)sw.style.background=cur;
+  });
+  const curFont=(document.documentElement.style.getPropertyValue('--c-font')||"Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif").trim();
+  const sel=document.getElementById('ti-c-font');
+  if(sel){for(let i=0;i<sel.options.length;i++){if(sel.options[i].value===curFont){sel.selectedIndex=i;break;}}}
+  const curScale=parseFloat(document.documentElement.style.getPropertyValue('--c-scale')||'1');
+  const scInp=document.getElementById('ti-c-scale');
+  if(scInp){scInp.value=curScale;document.getElementById('scaleVal').textContent=curScale.toFixed(2)+'×';}
+  document.getElementById('themeBg').classList.add('open');
+}
+function closeTheme(){document.getElementById('themeBg').classList.remove('open');}
+function applyTheme(){
+  const saved={};let hasError=false;
+  Object.entries(TH_IDS).forEach(([v,id])=>{
+    const inp=document.getElementById(id);if(!inp)return;
+    const val=inp.value.trim();
+    if(_validHex(val)){document.documentElement.style.setProperty(v,val);saved[v]=val;}
+    else{inp.classList.add('invalid');hasError=true;}
+  });
+  if(hasError)return;
+  const fv=document.getElementById('ti-c-font').value;
+  document.documentElement.style.setProperty('--c-font',fv);
+  document.body.style.fontFamily=fv;saved['--c-font']=fv;
+  const sv=parseFloat(document.getElementById('ti-c-scale').value);
+  document.documentElement.style.setProperty('--c-scale',sv);
+  saved['--c-scale']=String(sv);
+  try{localStorage.setItem('fnbs_theme',JSON.stringify(saved));}catch(e){}
+  closeTheme();
+}
+function resetTheme(){
+  Object.entries(TH_DEFAULTS).forEach(([v,def])=>{
+    document.documentElement.style.setProperty(v,def);
+    const inp=document.getElementById(TH_IDS[v]);if(inp){inp.value=def;inp.classList.remove('invalid');}
+    const sw=document.getElementById(v.replace('--','sw-'));if(sw)sw.style.background=def;
+  });
+  document.documentElement.style.setProperty("--c-font","Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif");
+  document.documentElement.style.setProperty('--c-scale','1');
+  document.body.style.fontFamily="Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
+  const sel=document.getElementById('ti-c-font');if(sel)sel.value="Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
+  const sc=document.getElementById('ti-c-scale');if(sc){sc.value=1;document.getElementById('scaleVal').textContent='1.00×';}
+  try{localStorage.removeItem('fnbs_theme');}catch(e){}
+}
+
+// ── HISTORY ────────────────────────────────────────────────────────
+let histData = [];
+let histSel  = -1;
+
+async function openHistory(){
+  document.getElementById('histBg').classList.add('open');
+  await loadHistory();
+}
+function closeHistory(){ document.getElementById('histBg').classList.remove('open'); }
+
+async function loadHistory(){
+  try{
+    const r = await fetch('/api/history');
+    const d = await r.json();
+    histData = (d.history || []); // server returns newest first
+    renderHistList();
+    document.getElementById('histCount').textContent = histData.length + ' scan' + (histData.length!==1?'s':'') + ' stored';
+    if(histData.length > 0 && histSel < 0){ selectHist(0); }
+    else if(histSel >= 0 && histSel < histData.length){ renderHistDetail(histSel); }
+  }catch(e){}
+}
+
+function renderHistList(){
+  const el = document.getElementById('histList');
+  if(!histData.length){ el.innerHTML='<div class="hist-placeholder">No history yet — run a scan first</div>'; return; }
+  el.innerHTML = histData.map((d,i)=>{
+    const ts  = d.timestamp ? new Date(d.timestamp).toLocaleString() : '—';
+    const nq  = parseFloat(d.nq_score||0), es = parseFloat(d.es_score||0), gc = parseFloat(d.gold_score||0);
+    const act = i===histSel ? ' active' : '';
+    return `<div class="hist-entry${act}" onclick="selectHist(${i})">
+      <div class="he-ts">${esc(ts)}</div>
+      <div class="he-scores">
+        <span class="he-score" style="color:${nq>0?'#00c853':nq<0?'#ff1744':'#ffab00'}">NQ${sign(nq)}</span>
+        <span class="he-score" style="color:${es>0?'#00c853':es<0?'#ff1744':'#ffab00'}">ES${sign(es)}</span>
+        <span class="he-score" style="color:${gc>0?'#00c853':gc<0?'#ff1744':'#ffab00'}">GC${sign(gc)}</span>
+      </div>
+      <div class="he-win">${d.hours||'?'}h window &middot; ${esc(d.nq_dir||'')}</div>
+    </div>`;
+  }).join('');
+}
+
+function selectHist(i){
+  histSel = i;
+  renderHistList();
+  renderHistDetail(i);
+}
+
+function renderHistDetail(i){
+  const d = histData[i];
+  if(!d){ document.getElementById('histDetail').innerHTML='<div class="hist-placeholder">No data</div>'; return; }
+  const ts = d.timestamp ? new Date(d.timestamp).toLocaleString() : '—';
+  let h = '';
+
+  // Score cards
+  h += '<div class="hd-scores">';
+  [{t:'NQ',v:d.nq_score,dir:d.nq_dir,conf:d.nq_conf},
+   {t:'ES',v:d.es_score,dir:d.es_dir,conf:d.es_conf},
+   {t:'GC',v:d.gold_score,dir:d.gc_dir,conf:d.gc_conf}].forEach(s=>{
+    const n=parseFloat(s.v||0),cls=scCls(n);
+    const col=n>0?'var(--c-green)':n<0?'var(--c-red)':'var(--c-yellow)';
+    h+=`<div class="hd-sc ${cls}"><div class="hd-ticker">${s.t}</div>
+      <div class="hd-val" style="color:${col}">${sign(n)}</div>
+      <div class="hd-dir" style="color:${col}">${s.dir||dirLbl(n)}</div>
+      <div style="font-size:8px;color:var(--c-muted)">${s.conf||''}</div></div>`;
+  });
+  h += '</div>';
+
+  // Sparklines — trend across all history (oldest→newest)
+  if(histData.length > 1){
+    const allRev = histData.slice().reverse(); // oldest first for sparkline
+    h += '<div class="sparkline-wrap"><div class="sparkline-title">Score Trend (oldest → newest)</div>';
+    [['NQ','nq_score','#00c853'],['ES','es_score','#4da8ff'],['GC','gold_score','#f5c842']].forEach(([lbl,key,col])=>{
+      const vals = allRev.map(x=>parseFloat(x[key]||0));
+      h += `<div class="sparkline-row"><span class="sparkline-lbl">${lbl}</span>${buildSparkline(vals,col)}</div>`;
+    });
+    h += '</div>';
+  }
+
+  // Scan meta
+  h += '<div class="hd-section"><div class="hd-sec-title">Scan Info</div>';
+  h += `<div class="hd-kv"><span class="hk">Timestamp</span><span class="hv v-blue">${esc(ts)}</span></div>`;
+  h += `<div class="hd-kv"><span class="hk">Window</span><span class="hv">${d.hours||'?'}h</span></div>`;
+  h += `<div class="hd-kv"><span class="hk">Regime</span><span class="hv">${esc(d.regime||'—')}</span></div>`;
+  h += `<div class="hd-kv"><span class="hk">Rate direction</span><span class="hv">${esc(d.rate_direction||'—')}</span></div>`;
+  h += `<div class="hd-kv"><span class="hk">Risk sentiment</span><span class="hv">${d.risk_found?(d.risk_on?'<span style="color:#00c853">ON</span>':'<span style="color:#ff1744">OFF</span>'):'—'}</span></div>`;
+  if(d.headlines) h += `<div class="hd-kv"><span class="hk">Headlines scanned</span><span class="hv">${d.headlines.length}</span></div>`;
+  h += '</div>';
+
+  // Tier 1
+  h += '<div class="hd-section"><div class="hd-sec-title">Tier 1 — Macro</div>';
+  [d.cpi, d.pce, d.fomc].forEach(item=>{
+    if(!item)return;
+    const tc={Bullish:'#00c853',Dovish:'#00c853',Bearish:'#ff1744',Hawkish:'#ff1744'}[item.tone]||'#555';
+    h+=`<div class="hd-t1">
+      <div class="hd-t1-name">${item.found?'<span style="color:#00c853">✓</span>':'<span style="color:#333">✗</span>'} ${esc(item.name)}</div>
+      ${item.found?`<div class="hd-t1-tone" style="color:${tc}">${esc(item.tone)} | EQ${sign(item.eq_score)} GC${sign(item.gold_score)}</div>`:''}
+    </div>`;
+  });
+  h += '</div>';
+
+  // AI summary
+  if(d.ollama && (d.ollama.enabled || d.ollama.scored_count>0)){
+    h += '<div class="hd-section"><div class="hd-sec-title">Ollama AI</div>';
+    h += `<div class="hd-kv"><span class="hk">EQ avg</span><span class="hv" style="color:${d.ollama.ai_eq_score>=0?'#00c853':'#ff1744'}">${signF(d.ollama.ai_eq_score)}</span></div>`;
+    h += `<div class="hd-kv"><span class="hk">GC avg</span><span class="hv" style="color:${d.ollama.ai_gold_score>=0?'#00c853':'#ff1744'}">${signF(d.ollama.ai_gold_score)}</span></div>`;
+    h += `<div class="hd-kv"><span class="hk">Scored</span><span class="hv">${d.ollama.scored_count}/${d.ollama.total_count}</span></div>`;
+    if(d.ollama.ai_summary) h+=`<div style="font-size:9px;color:var(--c-muted);margin-top:5px;line-height:1.5">${esc(d.ollama.ai_summary.substring(0,300))}</div>`;
+    h += '</div>';
+  }
+
+  document.getElementById('histDetail').innerHTML = h;
+}
+
+function buildSparkline(vals, color){
+  if(!vals||!vals.length) return `<svg class="sparkline-svg" height="20" style="width:100%;max-width:200px"></svg>`;
+  const W=200, H=20, pad=3;
+  const mn=Math.min(...vals,-1), mx=Math.max(...vals,1), range=(mx-mn)||1;
+  const toY=v=>pad+(1-((v-mn)/range))*(H-pad*2);
+  const toX=(ii,n)=>n<2?(ii===0?0:W):(ii/(n-1))*W;
+  const pts=vals.map((v,ii)=>`${toX(ii,vals.length).toFixed(1)},${toY(v).toFixed(1)}`).join(' ');
+  const zy=toY(0).toFixed(1);
+  return `<svg class="sparkline-svg" viewBox="0 0 ${W} ${H}" height="${H}" style="width:100%;max-width:${W}px">
+    <line x1="0" y1="${zy}" x2="${W}" y2="${zy}" stroke="rgba(255,255,255,0.07)" stroke-width="1"/>
+    <polyline points="${pts}" fill="none" stroke="${color}" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" opacity="0.85"/>
+    <circle cx="${toX(vals.length-1,vals.length).toFixed(1)}" cy="${toY(vals[vals.length-1]).toFixed(1)}" r="2.5" fill="${color}" opacity="0.9"/>
+  </svg>`;
+}
+
+// ── KEYBOARD ───────────────────────────────────────────────────────
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeOv();closeCon();closeTheme();closeHistory();closeChat();closeNotes();}});
+document.getElementById('ovBg').addEventListener('click',e=>{if(e.target===e.currentTarget)closeOv();});
+document.getElementById('conBg').addEventListener('click',e=>{if(e.target===e.currentTarget)closeCon();});
+document.getElementById('themeBg').addEventListener('click',e=>{if(e.target===e.currentTarget)closeTheme();});
+document.getElementById('histBg').addEventListener('click',e=>{if(e.target===e.currentTarget)closeHistory();});
+document.getElementById('chatBg').addEventListener('click',e=>{if(e.target===e.currentTarget)closeChat();});
+
+// ── CHAT ───────────────────────────────────────────────────────────
+let chatHistory=[], chatBusy=false;
+
+function openChat(){
+  document.getElementById('chatBg').classList.add('open');
+  document.getElementById('chatInp').focus();
+  // update subtitle with scan status
+  const sub=document.getElementById('chatSubLbl');
+  sub.textContent=curData?'Context loaded from latest scan':'No scan yet — run a scan for full context';
+}
+function closeChat(){document.getElementById('chatBg').classList.remove('open');}
+
+function chatKey(e){
+  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();chatSend();}
+}
+
+function chatResize(el){
+  el.style.height='auto';
+  el.style.height=Math.min(el.scrollHeight,90)+'px';
+}
+
+function chatSuggest(el){
+  const inp=document.getElementById('chatInp');
+  inp.value=el.textContent;
+  chatResize(inp);
+  // hide suggestions after first use
+  document.getElementById('chatSuggs').style.display='none';
+  chatSend();
+}
+
+function chatAppend(role,text,isError=false,webSearched=false,chartData=null){
+  const msgs=document.getElementById('chatMsgs');
+  const wrap=document.createElement('div');
+  wrap.className='chat-msg '+(isError?'error':role);
+  const lbl=document.createElement('div');
+  lbl.className='chat-role';
+  lbl.textContent=role==='user'?'You':'APEX';
+  const bub=document.createElement('div');
+  bub.className='chat-bubble';
+  bub.textContent=text;
+  wrap.appendChild(lbl);
+  wrap.appendChild(bub);
+  if(webSearched){
+    const badge=document.createElement('div');
+    badge.style.cssText='font-size:9px;color:var(--c-teal);margin-top:3px;padding:0 4px;opacity:0.7';
+    badge.textContent='🌐 web search used';
+    wrap.appendChild(badge);
+  }
+  if(chartData && chartData.candles && chartData.candles.length){
+    const chartEl=buildCandleChart(chartData);
+    if(chartEl)wrap.appendChild(chartEl);
+  }
+  msgs.appendChild(wrap);
+  msgs.scrollTop=msgs.scrollHeight;
+  return wrap;
+}
+
+function buildCandleChart(data){
+  const candles=data.candles||[];
+  if(!candles.length)return null;
+  const s=data.summary||{};
+  const isUp=(s.net_change||0)>=0;
+  const dirCol=isUp?'#00ff88':'#ff3358';
+  const sign=isUp?'+':'';
+
+  // Outer wrapper
+  const wrap=document.createElement('div');
+  wrap.className='chat-chart-wrap';
+
+  // Header row
+  const hdr=document.createElement('div');
+  hdr.className='chat-chart-header';
+  const titleEl=document.createElement('div');
+  titleEl.className='chat-chart-title';
+  titleEl.textContent=(data.ticker||'')+'  ·  '+( data.interval||'')+'  candles';
+  const metaEl=document.createElement('div');
+  metaEl.className='chat-chart-meta';
+  metaEl.textContent=candles.length+' bars';
+  hdr.appendChild(titleEl);
+  hdr.appendChild(metaEl);
+  wrap.appendChild(hdr);
+
+  // Stats row
+  const stats=document.createElement('div');
+  stats.className='chat-chart-stats';
+  const statDefs=[
+    {lbl:'Open',  val:s.open,  cls:''},
+    {lbl:'High',  val:s.high,  cls:'up'},
+    {lbl:'Low',   val:s.low,   cls:'dn'},
+    {lbl:'Close', val:s.close, cls:isUp?'up':'dn'},
+    {lbl:'Net',   val:sign+(s.net_change||0)+' ('+sign+(s.net_pct||0)+'%)', cls:isUp?'up':'dn'},
+  ];
+  statDefs.forEach(function(d){
+    const el=document.createElement('div');
+    el.className='chat-chart-stat '+(d.cls||'');
+    el.innerHTML=d.lbl+': <span>'+d.val+'</span>';
+    stats.appendChild(el);
+  });
+  wrap.appendChild(stats);
+
+  // Canvas
+  const canvas=document.createElement('canvas');
+  canvas.className='chat-chart-canvas';
+  wrap.appendChild(canvas);
+
+  // Defer draw until element is in DOM
+  setTimeout(function(){
+    drawCandles(canvas, candles);
+  }, 40);
+
+  return wrap;
+}
+
+function drawCandles(canvas, candles){
+  const DPR=window.devicePixelRatio||1;
+  const W=canvas.parentElement?canvas.parentElement.clientWidth-24:260;
+  const H=120;
+  canvas.width=W*DPR;
+  canvas.height=H*DPR;
+  canvas.style.width=W+'px';
+  canvas.style.height=H+'px';
+
+  const ctx=canvas.getContext('2d');
+  ctx.scale(DPR,DPR);
+  ctx.clearRect(0,0,W,H);
+
+  // Padding
+  const PAD_L=42, PAD_R=6, PAD_T=8, PAD_B=22;
+  const cW=W-PAD_L-PAD_R;
+  const cH=H-PAD_T-PAD_B;
+
+  // Price range
+  const highs=candles.map(function(c){return c.h;});
+  const lows=candles.map(function(c){return c.l;});
+  const priceHigh=Math.max.apply(null,highs);
+  const priceLow=Math.min.apply(null,lows);
+  const priceRange=priceHigh-priceLow||1;
+  const pad=priceRange*0.06;
+  const visHigh=priceHigh+pad;
+  const visLow=priceLow-pad;
+  const visRange=visHigh-visLow;
+
+  function toX(i){ return PAD_L + (i/(candles.length-1||1))*cW; }
+  function toY(p){ return PAD_T + (1-(p-visLow)/visRange)*cH; }
+
+  // Grid lines (3 horizontal)
+  ctx.strokeStyle='rgba(255,255,255,0.06)';
+  ctx.lineWidth=0.5;
+  for(var g=0;g<3;g++){
+    var gy=PAD_T+(g/2)*cH;
+    ctx.beginPath();ctx.moveTo(PAD_L,gy);ctx.lineTo(W-PAD_R,gy);ctx.stroke();
+    var gPrice=visHigh-(g/2)*visRange;
+    ctx.fillStyle='rgba(255,255,255,0.3)';
+    ctx.font='8px monospace';
+    ctx.textAlign='right';
+    ctx.fillText(gPrice.toFixed(0),PAD_L-3,gy+3);
+  }
+
+  // Candle width — leave small gap between bars
+  var n=candles.length;
+  var slotW=cW/Math.max(n,1);
+  var bodyW=Math.max(2, slotW*0.6);
+  var wickW=Math.max(0.8, bodyW*0.15);
+
+  candles.forEach(function(c,i){
+    var x=PAD_L + slotW*i + slotW/2;
+    var bull=c.c>=c.o;
+    var fillCol=bull?'#00c853':'#c62828';
+    var wickCol=bull?'#00ff88':'#ff3358';
+
+    // Wick
+    ctx.strokeStyle=wickCol;
+    ctx.lineWidth=wickW;
+    ctx.beginPath();
+    ctx.moveTo(x, toY(c.h));
+    ctx.lineTo(x, toY(c.l));
+    ctx.stroke();
+
+    // Body
+    var yOpen=toY(c.o);
+    var yClose=toY(c.c);
+    var bodyTop=Math.min(yOpen,yClose);
+    var bodyH=Math.max(1,Math.abs(yClose-yOpen));
+    ctx.fillStyle=fillCol;
+    ctx.fillRect(x-bodyW/2, bodyTop, bodyW, bodyH);
+
+    // Time label every ~4 candles
+    if(i===0 || i===candles.length-1 || (n>4 && i%(Math.max(1,Math.round(n/4)))===0)){
+      ctx.fillStyle='rgba(255,255,255,0.35)';
+      ctx.font='7px monospace';
+      ctx.textAlign='center';
+      ctx.fillText(c.tLabel||'', x, H-5);
+    }
+  });
+
+  // Axes
+  ctx.strokeStyle='rgba(255,255,255,0.12)';
+  ctx.lineWidth=0.5;
+  ctx.beginPath();ctx.moveTo(PAD_L,PAD_T);ctx.lineTo(PAD_L,H-PAD_B);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(PAD_L,H-PAD_B);ctx.lineTo(W-PAD_R,H-PAD_B);ctx.stroke();
+}
+
+function chatTyping(){
+  const msgs=document.getElementById('chatMsgs');
+  const el=document.createElement('div');
+  el.className='chat-typing';
+  el.id='chatTypingEl';
+  el.innerHTML='<span></span><span></span><span></span>';
+  msgs.appendChild(el);
+  msgs.scrollTop=msgs.scrollHeight;
+}
+function chatRemoveTyping(){
+  const el=document.getElementById('chatTypingEl');
+  if(el)el.remove();
+}
+
+async function chatSend(){
+  if(chatBusy)return;
+  const inp=document.getElementById('chatInp');
+  const msg=(inp.value||'').trim();
+  if(!msg)return;
+
+  document.getElementById('chatSuggs').style.display='none';
+
+  // ── Chart keyword intercept — handle before sending to AI ────────
+  const chartKw=/\b(chart|graph|candlestick|candle|price chart|show.*chart|generate.*chart|chart.*please|plot)\b/i;
+  const symbolKw=/\b(NQ|ES|GC|GOLD|SPY|QQQ|BTC|ETH|DXY|VIX|OIL|CL)\b/i;
+  if(chartKw.test(msg)){
+    inp.value='';
+    chatResize(inp);
+    chatAppend('user',msg);
+    const symMatch=msg.match(symbolKw);
+    const defaultSym=symMatch?symMatch[0].toUpperCase():'NQ';
+    let defaultInt='1h';
+    if(/last hour|past hour|1 hour/i.test(msg)) defaultInt='1h';
+    else if(/last day|today|daily/i.test(msg)) defaultInt='1day';
+    else if(/15.?min/i.test(msg)) defaultInt='15min';
+    else if(/5.?min/i.test(msg)) defaultInt='5min';
+    else if(/4.?h/i.test(msg)) defaultInt='4h';
+    chatTyping();
+    try{
+      const res=await fetch('/api/chart',{method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({symbol:defaultSym,interval:defaultInt,outputsize:60})});
+      chatRemoveTyping();
+      const d=await res.json();
+      if(d.error){chatAppend('assistant','Chart error: '+d.error,true);}
+      else{
+        const msgs=document.getElementById('chatMsgs');
+        const wrap=document.createElement('div');
+        wrap.className='chat-msg assistant';
+        const lbl=document.createElement('div');lbl.className='chat-role';lbl.textContent='APEX';
+        const bub=document.createElement('div');bub.className='chat-bubble';
+        const proxyNote=d.proxy&&d.proxy!==d.symbol?` (via ${d.proxy})`:'';
+        bub.textContent=`${d.symbol}${proxyNote} · ${d.interval} · ${d.bars} bars · Last: ${(+d.last_close).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}`;
+        const img=document.createElement('img');
+        img.className='chat-chart-img';
+        img.src='data:image/png;base64,'+d.image;
+        img.alt=`${d.symbol} ${d.interval} chart`;
+        const meta=document.createElement('div');meta.className='chat-chart-meta';
+        meta.textContent='Generated from Twelve Data · Click to enlarge';
+        img.onclick=()=>openLightbox(img.src);
+        wrap.appendChild(lbl);wrap.appendChild(bub);wrap.appendChild(img);wrap.appendChild(meta);
+        msgs.appendChild(wrap);
+        msgs.scrollTop=msgs.scrollHeight;
+      }
+    }catch(err){chatRemoveTyping();chatAppend('assistant','Chart generation failed: '+err,true);}
+    document.getElementById('chatSendBtn').disabled=false;
+    document.getElementById('chatInp').focus();
+    return;
+  }
+  // ── End chart intercept ──────────────────────────────────────────
+
+  inp.value='';
+  chatResize(inp);
+  document.getElementById('chatSendBtn').disabled=true;
+  chatBusy=true;
+
+  chatAppend('user',msg);
+  chatTyping();
+
+  try{
+    const res=await fetch('/api/chat',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({message:msg, history:chatHistory})
+    });
+    chatRemoveTyping();
+    const data=await res.json();
+    if(data.error){
+      chatAppend('assistant',data.error,true);
+    } else {
+      chatHistory.push({role:'user',content:msg});
+      chatHistory.push({role:'assistant',content:data.reply});
+      if(chatHistory.length>24)chatHistory=chatHistory.slice(-24);
+      chatAppend('assistant',data.reply,false,data.web_search_used||false,data.chart||null);
+      // If backend returned a chart image alongside the AI reply, render it
+      if(data.chart_image){
+        const msgs=document.getElementById('chatMsgs');
+        const wrap=document.createElement('div');
+        wrap.className='chat-msg assistant';
+        const lbl=document.createElement('div');lbl.className='chat-role';lbl.textContent='APEX';
+        const img=document.createElement('img');
+        img.className='chat-chart-img';
+        img.src='data:image/png;base64,'+data.chart_image;
+        img.alt=`${data.chart_symbol||''} ${data.chart_interval||''} chart`;
+        const meta=document.createElement('div');meta.className='chat-chart-meta';
+        meta.textContent=`${data.chart_symbol||''} · ${data.chart_interval||''} · Generated from Twelve Data · Click to enlarge`;
+        img.onclick=()=>openLightbox(img.src);
+        wrap.appendChild(lbl);wrap.appendChild(img);wrap.appendChild(meta);
+        msgs.appendChild(wrap);
+        msgs.scrollTop=msgs.scrollHeight;
+      }
+    }
+  } catch(err){
+    chatRemoveTyping();
+    chatAppend('assistant','Connection error — is the server running?',true);
+  }
+
+  chatBusy=false;
+  document.getElementById('chatSendBtn').disabled=false;
+  document.getElementById('chatInp').focus();
+}
+// ── HELP MODAL ──────────────────────────────────────────────────────
+function openHelp(){
+  document.getElementById('helpBg').classList.add('open');
+}
+function closeHelp(){
+  document.getElementById('helpBg').classList.remove('open');
+}
+function closeHelpBg(e){
+  if(e.target===document.getElementById('helpBg'))closeHelp();
+}
+function helpNav(el, sec){
+  document.querySelectorAll('.help-nav-item').forEach(n=>n.classList.remove('active'));
+  document.querySelectorAll('.help-section').forEach(s=>s.classList.remove('active'));
+  el.classList.add('active');
+  const s=document.getElementById('help-'+sec);
+  if(s)s.classList.add('active');
+}
+
+// ── CACHE INSPECTOR ─────────────────────────────────────────────────
+function openCache(){
+  document.getElementById('cacheBg').classList.add('open');
+  loadCacheStats();
+}
+function closeCache(){
+  document.getElementById('cacheBg').classList.remove('open');
+}
+function closeCacheBg(e){
+  if(e.target===document.getElementById('cacheBg'))closeCache();
+}
+function cacheNav(el, sec){
+  document.querySelectorAll('.cache-nav-item').forEach(n=>n.classList.remove('active'));
+  document.querySelectorAll('.cache-section').forEach(s=>s.classList.remove('active'));
+  el.classList.add('active');
+  const s=document.getElementById('cache-'+sec);
+  if(s)s.classList.add('active');
+  if(sec==='chl')loadCacheHeadlines();
+  if(sec==='csumm')loadCacheSummaries();
+}
+async function loadCacheStats(){
+  try{
+    const r=await fetch('/api/cache/stats');
+    const d=await r.json();
+    const hdr=document.getElementById('cacheHdrCount');
+    if(hdr)hdr.textContent=(d.headlines||0)+' headlines · '+(d.articles||0)+' articles · '+(d.summaries||0)+' summaries';
+    const hlTotal=d.headlines||0,artTotal=d.articles||0,summTotal=d.summaries||0;
+    const conf=d.confidence||{};
+    const hiN=conf.high||0,medN=conf.medium||0,loN=conf.low||0,unN=conf.unconfirmed||0;
+    const maxConf=Math.max(hiN,medN,loN,unN,1);
+    const age=d.cache_age_days!=null?d.cache_age_days.toFixed(1):'?';
+    const exp=d.expires_on||'?';
+    const rem=d.days_remaining!=null?d.days_remaining.toFixed(1):'?';
+    const paths=d.file_paths||{};
+    const remCls=parseFloat(rem)<2?'warn':'good';
+
+    // Build confidence bars without nested template literals
+    const confRows=[
+      {lbl:'high',   n:hiN,  col:'#00ff88'},
+      {lbl:'medium', n:medN, col:'#ff8c3a'},
+      {lbl:'low',    n:loN,  col:'#adadad'},
+      {lbl:'unconfirmed',n:unN,col:'rgba(255,255,255,0.2)'}
+    ];
+    let confHtml='';
+    confRows.forEach(function(item){
+      const pct=Math.round(item.n/maxConf*100);
+      confHtml+='<div class="cache-conf-bar">';
+      confHtml+='<span class="cache-conf-lbl">'+item.lbl+'</span>';
+      confHtml+='<div class="cache-conf-track"><div class="cache-conf-fill" style="width:'+pct+'%;background:'+item.col+'"></div></div>';
+      confHtml+='<span class="cache-conf-num">'+item.n+'</span>';
+      confHtml+='</div>';
+    });
+
+    // Build file paths
+    let pathHtml='';
+    Object.keys(paths).forEach(function(k){
+      pathHtml+='<div class="cache-kv"><span class="cache-kv-k">'+k+'</span><span class="cache-kv-v path">'+paths[k]+'</span></div>';
+    });
+
+    let html='';
+    html+='<div class="cache-stat-grid">';
+    html+='<div class="cache-stat"><div class="cache-stat-lbl">Headlines scored (total)</div><div class="cache-stat-val" style="color:#4da8ff">'+hlTotal+'</div></div>';
+    html+='<div class="cache-stat"><div class="cache-stat-lbl">Articles fetched &amp; cached</div><div class="cache-stat-val" style="color:#4da8ff">'+artTotal+'</div></div>';
+    html+='<div class="cache-stat"><div class="cache-stat-lbl">Scan summaries stored</div><div class="cache-stat-val" style="color:#00ff88">'+summTotal+'</div></div>';
+    html+='<div class="cache-stat"><div class="cache-stat-lbl">Unable-to-analyze entries</div><div class="cache-stat-val" style="color:#ff8c3a">'+(d.unable||0)+'</div></div>';
+    html+='</div>';
+    html+='<div class="cache-sub-hdr">&#9200; Weekly Auto-Clear</div>';
+    html+='<div class="cache-kv"><span class="cache-kv-k">Cache created</span><span class="cache-kv-v">'+(d.created_on||'?')+'</span></div>';
+    html+='<div class="cache-kv"><span class="cache-kv-k">Age</span><span class="cache-kv-v">'+age+' day(s)</span></div>';
+    html+='<div class="cache-kv"><span class="cache-kv-k">Expires (auto-wipe)</span><span class="cache-kv-v">'+exp+'</span></div>';
+    html+='<div class="cache-kv"><span class="cache-kv-k">Days remaining</span><span class="cache-kv-v '+remCls+'">'+rem+' / 7 days</span></div>';
+    html+='<p style="font-size:9px;color:#777;margin:8px 0 0">All three cache files are wiped automatically after 7 days. On the next scan they are rebuilt from scratch.</p>';
+    html+='<div class="cache-sub-hdr" style="margin-top:14px">&#128202; Confidence Breakdown</div>';
+    html+=confHtml;
+    html+='<div class="cache-sub-hdr" style="margin-top:14px">&#128193; File Locations</div>';
+    html+=pathHtml;
+    html+='<div class="cache-sub-hdr" style="margin-top:14px">&#8505; How It Works</div>';
+    html+='<p class="cache-how-p">Every headline Ollama scores is saved automatically at the end of each scan (manual and auto). On the next scan, if a headline title matches a cached entry with confidence &gt; low, Ollama is skipped for that headline and the saved score is reloaded instantly. This makes repeat scans significantly faster and reduces local GPU/CPU load.</p>';
+
+    document.getElementById('cacheStatsContent').innerHTML=html;
+  }catch(e){
+    document.getElementById('cacheStatsContent').innerHTML='<div class="cache-empty">Failed to load cache stats</div>';
+  }
+}
+async function loadCacheHeadlines(){
+  const el=document.getElementById('cacheHlContent');
+  el.innerHTML='<div class="cache-loading">Loading headlines…</div>';
+  try{
+    const r=await fetch('/api/cache/headlines');
+    const d=await r.json();
+    const items=d.headlines||[];
+    if(!items.length){el.innerHTML='<div class="cache-empty">No headlines cached yet</div>';return;}
+    const rows=items.map(h=>{
+      const dir=h.eq_direction||'neutral';
+      const col=dir==='bullish'?'var(--c-green)':dir==='bearish'?'var(--c-red)':'var(--c-muted)';
+      const conf=h.confidence||'?';
+      const confCol=conf==='high'?'var(--c-green)':conf==='medium'?'var(--c-orange)':'var(--c-muted)';
+      const eqS=(h.eq_score||0);const gcS=(h.gold_score||0);
+      return '<tr><td>'+(h.title||'—')+'</td><td style="color:'+col+'">'+dir+'</td><td style="color:'+confCol+'">'+conf+'</td><td style="color:#00ff88">'+(eqS>0?'+':'')+eqS+'</td><td style="color:#00ff88">'+(gcS>0?'+':'')+gcS+'</td></tr>';
+    }).join('');
+    el.innerHTML='<table class="cache-hl-table"><thead><tr><th>Headline</th><th>Direction</th><th>Confidence</th><th>EQ</th><th>GC</th></tr></thead><tbody>'+rows+'</tbody></table>';
+  }catch(e){el.innerHTML='<div class="cache-empty">Failed to load headlines</div>';}
+}
+async function loadCacheSummaries(){
+  const el=document.getElementById('cacheSummContent');
+  el.innerHTML='<div class="cache-loading">Loading summaries…</div>';
+  try{
+    const r=await fetch('/api/cache/summaries');
+    const d=await r.json();
+    const items=d.summaries||[];
+    if(!items.length){el.innerHTML='<div class="cache-empty">No scan summaries stored yet — run a scan to generate one</div>';return;}
+    let html='';
+    items.forEach(function(s){
+      const ts=s.timestamp?new Date(s.timestamp).toLocaleString():'?';
+      const nq=+(s.nq_score||0),es=+(s.es_score||0),gc=+(s.gold_score||0);
+      const c=v=>v>0?'#00ff88':v<0?'#ff3358':'#adadad';
+      const fmt=v=>(v>0?'+':'')+v.toFixed(1);
+      const narr=s.narrative||'';
+      html+='<div style="border-bottom:1px solid rgba(255,255,255,0.05);padding:10px 0 10px">';
+      html+='<div style="font-size:9px;color:#666;margin-bottom:4px">'+ts+' &middot; '+(s.hours||'?')+'h window &middot; <span style="color:#ffab00">'+(s.regime||'?')+'</span> &middot; '+(s.scored_count||0)+' headlines scored</div>';
+      html+='<div style="font-size:11px;font-weight:700;margin-bottom:5px">NQ <span style="color:'+c(nq)+'">'+fmt(nq)+'</span> &nbsp; ES <span style="color:'+c(es)+'">'+fmt(es)+'</span> &nbsp; GC <span style="color:'+c(gc)+'">'+fmt(gc)+'</span></div>';
+      if(narr){html+='<div style="font-size:9.5px;color:rgba(255,255,255,0.6);line-height:1.55;border-left:2px solid rgba(255,171,0,0.3);padding-left:8px;margin-top:4px">'+esc(narr)+'</div>';}
+      html+='</div>';
+    });
+    el.innerHTML=html;
+  }catch(e){el.innerHTML='<div class="cache-empty">Failed to load summaries: '+esc(String(e))+'</div>';}
+}
+async function cacheClear(type){
+  const labels={'headlines':'headline scores','articles':'cached articles','summaries':'scan summaries','all':'ALL cache files'};
+  if(!confirm(`Clear ${labels[type]||type}? This cannot be undone.`))return;
+  try{
+    const r=await fetch('/api/cache/clear',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type})});
+    const d=await r.json();
+    alert(d.message||'Cache cleared.');
+    loadCacheStats();
+    document.getElementById('cacheHlContent').innerHTML='<div class="cache-empty">Cache cleared</div>';
+    document.getElementById('cacheSummContent').innerHTML='<div class="cache-empty">Cache cleared</div>';
+  }catch(e){alert('Failed to clear cache.');}
+}
+// ── NOTES ───────────────────────────────────────────────────────────
+let notesPages={}, notesCurrentId=null, notesDirty=false;
+
+function openNotes(){
+  document.getElementById('notesBg').classList.add('open');
+  notesLoad();
+}
+function closeNotes(){document.getElementById('notesBg').classList.remove('open');}
+function closNotesBg(e){if(e.target===document.getElementById('notesBg'))closeNotes();}
+
+async function notesLoad(){
+  try{
+    const r=await fetch('/api/notes');
+    const d=await r.json();
+    notesPages=d.pages||{};
+    notesRenderSidebar();
+  }catch(e){console.error('Notes load error',e);}
+}
+
+function notesRenderSidebar(){
+  const el=document.getElementById('notesSidebar');
+  const ids=Object.keys(notesPages);
+  if(!ids.length){el.innerHTML='<div class="notes-placeholder">No pages yet — click + New Page</div>';return;}
+  el.innerHTML=ids.map(id=>{
+    const p=notesPages[id];
+    const cls=id===notesCurrentId?' active':'';
+    return `<div class="notes-page-item${cls}" onclick="notesOpenPage('${id}')" title="${esc(p.title||'Untitled')}">${esc((p.title||'Untitled').substring(0,28))}</div>`;
+  }).join('');
+}
+
+function notesOpenPage(id){
+  if(notesDirty&&notesCurrentId&&!confirm('You have unsaved changes. Discard?'))return;
+  notesCurrentId=id;
+  notesDirty=false;
+  const p=notesPages[id];
+  document.getElementById('notesTitleInp').value=p.title||'';
+  document.getElementById('notesContentInp').value=p.content||'';
+  document.getElementById('notesEditorPlaceholder').style.display='none';
+  document.getElementById('notesEditorPanel').style.display='flex';
+  document.getElementById('notesDirtyLbl').textContent='';
+  notesRenderSidebar();
+}
+
+function notesNewPage(){
+  const id='pg_'+Date.now();
+  notesPages[id]={id,title:'New Page',content:'',updated:''};
+  notesCurrentId=id;
+  notesDirty=false;
+  document.getElementById('notesTitleInp').value='New Page';
+  document.getElementById('notesContentInp').value='';
+  document.getElementById('notesEditorPlaceholder').style.display='none';
+  document.getElementById('notesEditorPanel').style.display='flex';
+  document.getElementById('notesDirtyLbl').textContent='Unsaved';
+  notesRenderSidebar();
+  document.getElementById('notesTitleInp').focus();
+  document.getElementById('notesTitleInp').select();
+}
+
+function notesMarkDirty(){
+  notesDirty=true;
+  document.getElementById('notesDirtyLbl').textContent='Unsaved changes';
+}
+
+async function notesSave(){
+  if(!notesCurrentId)return;
+  const title=document.getElementById('notesTitleInp').value.trim()||'Untitled';
+  const content=document.getElementById('notesContentInp').value;
+  try{
+    await fetch('/api/notes/save',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({id:notesCurrentId,title,content})});
+    notesPages[notesCurrentId]={id:notesCurrentId,title,content,updated:new Date().toISOString()};
+    notesDirty=false;
+    document.getElementById('notesDirtyLbl').textContent='Saved ✓';
+    setTimeout(()=>{if(document.getElementById('notesDirtyLbl').textContent==='Saved ✓')document.getElementById('notesDirtyLbl').textContent='';},2000);
+    notesRenderSidebar();
+  }catch(e){alert('Save failed: '+e);}
+}
+
+async function notesDeletePage(){
+  if(!notesCurrentId||!confirm('Delete this page?'))return;
+  try{
+    await fetch('/api/notes/delete',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({id:notesCurrentId})});
+    delete notesPages[notesCurrentId];
+    notesCurrentId=null;
+    notesDirty=false;
+    document.getElementById('notesEditorPlaceholder').style.display='';
+    document.getElementById('notesEditorPanel').style.display='none';
+    notesRenderSidebar();
+  }catch(e){alert('Delete failed: '+e);}
+}
+
+// ── CHART REQUEST ────────────────────────────────────────────────────
+async function chatRequestChart(){
+  const symbol=prompt('Candlestick chart for which symbol?\n(e.g. NQ, ES, GC, SPY, QQQ, BTC, DXY, VIX)','NQ');
+  if(!symbol)return;
+  const interval=prompt('Interval? (1min, 5min, 15min, 30min, 1h, 4h, 1day)','1h');
+  if(!interval)return;
+
+  chatAppend('user',`📈 Chart: ${symbol.toUpperCase()} ${interval}`);
+  chatTyping();
+  try{
+    const res=await fetch('/api/chart',{method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({symbol:symbol.toUpperCase(),interval,outputsize:60})});
+    chatRemoveTyping();
+    const d=await res.json();
+    if(d.error){chatAppend('assistant','Chart error: '+d.error,true);return;}
+    const msgs=document.getElementById('chatMsgs');
+    const wrap=document.createElement('div');
+    wrap.className='chat-msg assistant';
+    const lbl=document.createElement('div');lbl.className='chat-role';lbl.textContent='APEX';
+    const bub=document.createElement('div');bub.className='chat-bubble';
+    const proxyNote=d.proxy&&d.proxy!==d.symbol?` (via ${d.proxy})`:'';
+    bub.textContent=`${d.symbol}${proxyNote} · ${d.interval} · ${d.bars} bars · Last: ${(+d.last_close).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}`;
+    const img=document.createElement('img');
+    img.className='chat-chart-img';
+    img.src='data:image/png;base64,'+d.image;
+    img.alt=`${d.symbol} ${d.interval} chart`;
+    const meta=document.createElement('div');meta.className='chat-chart-meta';
+    meta.textContent='Generated from Twelve Data · Click to enlarge';
+    img.onclick=()=>openLightbox(img.src);
+    wrap.appendChild(lbl);wrap.appendChild(bub);wrap.appendChild(img);wrap.appendChild(meta);
+    msgs.appendChild(wrap);
+    msgs.scrollTop=msgs.scrollHeight;
+  }catch(err){chatRemoveTyping();chatAppend('assistant','Chart generation failed: '+err,true);}
+}
+
+</script>
+<!-- NOTES MODAL -->
+<div class="modal-bg notes-bg" id="notesBg" onclick="closNotesBg(event)">
+  <div class="notes-win">
+    <div class="notes-hdr">
+      <div class="notes-hdr-left">
+        <h2>📝 APEX Notes</h2>
+        <div style="font-size:9px;color:var(--c-muted)">Pages are accessible to APEX in chat — refer to them by name</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="notes-new-btn" onclick="notesNewPage()">+ New Page</button>
+        <button class="console-close" onclick="closeNotes()">✕</button>
+      </div>
+    </div>
+    <div class="notes-body">
+      <div class="notes-sidebar" id="notesSidebar">
+        <div class="notes-placeholder">No pages yet</div>
+      </div>
+      <div class="notes-editor">
+        <div id="notesEditorPlaceholder" style="padding:24px;font-size:10px;color:var(--c-muted)">Select a page or create a new one</div>
+        <div id="notesEditorPanel" style="display:none;height:100%;display:none;flex-direction:column">
+          <input class="notes-title-inp" id="notesTitleInp" type="text" placeholder="Page title..." maxlength="120" oninput="notesMarkDirty()"/>
+          <textarea class="notes-content-inp" id="notesContentInp" placeholder="Write your notes here... APEX can reference this page by name in chat." oninput="notesMarkDirty()"></textarea>
+          <div class="notes-footer">
+            <span id="notesDirtyLbl" style="font-size:9px;color:var(--c-muted)"></span>
+            <div style="display:flex;gap:8px">
+              <button class="notes-del-btn" onclick="notesDeletePage()">🗑 Delete</button>
+              <button class="notes-save-btn" onclick="notesSave()">💾 Save</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- IMAGE LIGHTBOX -->
+<div id="imgLightbox" onclick="closeLightbox(event)">
+  <span class="lb-close" onclick="closeLightbox()">✕</span>
+  <img id="imgLightboxImg" src="" alt="Chart">
+</div>
+<script>
+function openLightbox(src){
+  document.getElementById('imgLightboxImg').src=src;
+  document.getElementById('imgLightbox').classList.add('open');
+  document.addEventListener('keydown',_lbKey);
+}
+function closeLightbox(e){
+  if(e&&e.target===document.getElementById('imgLightboxImg'))return;
+  document.getElementById('imgLightbox').classList.remove('open');
+  document.removeEventListener('keydown',_lbKey);
+}
+function _lbKey(e){if(e.key==='Escape')closeLightbox();}
+</script>
+</body>
+</html>

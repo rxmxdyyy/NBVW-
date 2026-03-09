@@ -1,0 +1,12 @@
+Flask
+feedparser
+requests
+beautifulsoup4
+lxml
+pytz
+python-dotenv
+Pillow
+Werkzeug
+yfinance
+duckduckgo-search
+yfinance
